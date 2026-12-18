@@ -1,0 +1,15 @@
+Notas para Windows
+
+Ctrl + O      Abrir uno o varios archivos
+Ctrl + N      Nuevo texto si estás en Archivos, nueva nota en la biblioteca
+Ctrl + S      Guardar
+Ctrl + Mayús + S   Guardar como
+Ctrl + F      Buscar
+Ctrl + H      Buscar y reemplazar
+Ctrl + G      Ir a línea
+Ctrl + Tab    Cambiar de pestaña
+Ctrl + W      Cerrar pestaña
+Esc           Volver a las notas sin cerrar los archivos
+
+Crear nota guarda una copia independiente con el nombre del archivo.
+Los cambios en esa copia no modifican el original.

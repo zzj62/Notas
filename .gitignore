@@ -1,0 +1,14 @@
+/target
+/build.log
+/Notas.exe
+/.tools
+/dist/
+/nativa/*.png
+/nativa/*.txt
+/nativa/*.csv
+/nativa/diag*
+/nativa/*.bak
+*.pdb
+*.lnk
+.env
+/nativa/errors*
