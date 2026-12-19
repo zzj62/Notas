@@ -726,6 +726,7 @@ impl eframe::App for App {
         corners::scale(self.hwnd as _, ctx.pixels_per_point());
         self.caption.begin(ctx);
         CentralPanel::default().frame(Frame::NONE).show(ctx, |ui| {
+            backdrop::paint_caps(ui);
             if self.desk && !self.tabs.is_empty() {
                 self.rich.release_layout();
                 if self.tabs[self.tab].binary {

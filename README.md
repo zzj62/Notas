@@ -8,7 +8,7 @@ A native notes app and text editor for Windows 10 and 11 (x64). Notas runs offli
 
 ## Installation
 
-1. Download `Notas-Setup-0.1.3-x64.exe` from Releases. The installer is unsigned. To check the download, run `Get-FileHash .\Notas-Setup-0.1.3-x64.exe` in PowerShell and compare the result with `SHA256SUMS.txt` from the same release.
+1. Download `Notas-Setup-0.1.4-x64.exe` from Releases. The installer is unsigned. To check the download, run `Get-FileHash .\Notas-Setup-0.1.4-x64.exe` in PowerShell and compare the result with `SHA256SUMS.txt` from the same release.
 2. Close Notas and run the installer for your Windows account. You can install over a previous version.
 3. Launch **Notas** from Start or use **Open with** or **Send to** in File Explorer. Your default apps stay the same.
 

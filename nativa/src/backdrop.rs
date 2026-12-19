@@ -74,34 +74,42 @@ unsafe extern "system" fn follow(
                 || IsWindowVisible(hwnd) == 0
                 || GetClientRect(hwnd, &mut r) == 0
                 || r.right <= 0
-                || r.bottom <= 0
+                || r.bottom <= 2 * radius
                 || ClientToScreen(hwnd, &mut origin) == 0
             {
                 ShowWindow(layer, SW_HIDE);
             } else {
-                // Clip the acrylic itself. Moving the window requires no new region.
-                thread_local! {
-                    static LAST: std::cell::Cell<Option<(usize,i32,i32,i32)>> = const { std::cell::Cell::new(None) };
-                }
-                let shape = Some((data, r.right, r.bottom, radius));
-                if LAST.get() != shape {
-                    if !crate::corners::apply(layer, r.right, r.bottom, radius) {
-                        ShowWindow(layer, SW_HIDE);
-                        return DefSubclassProc(hwnd, msg, wp, lp);
-                    }
-                    LAST.set(shape);
-                }
+                // Windows 10 composites acrylic outside SetWindowRgn. Keep the
+                // rectangular layer inside the straight part of both side edges.
+                // The renderer supplies the matching tint in the two caps.
                 SetWindowPos(
                     layer,
                     hwnd,
                     origin.x,
-                    origin.y,
+                    origin.y + radius,
                     r.right,
-                    r.bottom,
+                    r.bottom - 2 * radius,
                     SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_NOOWNERZORDER,
                 );
             }
         }
         DefSubclassProc(hwnd, msg, wp, lp)
+    }
+}
+
+// DWM adds a light acrylic tint even over a solid desktop. Match its effective
+// opacity under the sidebar in the two unblurred caps. Draw in physical pixels
+// so the fill meets the HWND exactly, including at fractional display scales.
+pub fn paint_caps(ui: &eframe::egui::Ui) {
+    use eframe::egui::*;
+    let Some(radius) = crate::corners::radius() else {
+        return;
+    };
+    let height = radius / ui.ctx().pixels_per_point();
+    let bounds = ui.ctx().screen_rect();
+    let tint = Color32::from_gray(240).gamma_multiply(0.25);
+    for top in [bounds.top(), bounds.bottom() - height] {
+        let cap = Rect::from_min_size(pos2(bounds.left(), top), vec2(bounds.width(), height));
+        ui.painter().rect_filled(cap, 0., tint);
     }
 }

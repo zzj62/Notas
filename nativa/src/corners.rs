@@ -127,7 +127,7 @@ fn bands(w: i32, h: i32, r: i32) -> Bands {
     };
     data
 }
-pub(crate) fn apply(hwnd: HWND, w: i32, h: i32, r: i32) -> bool {
+fn apply(hwnd: HWND, w: i32, h: i32, r: i32) -> bool {
     unsafe {
         if r == 0 {
             return SetWindowRgn(hwnd, null_mut(), 1) != 0;
