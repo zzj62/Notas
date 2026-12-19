@@ -8,7 +8,7 @@ Aplicación de escritorio para escribir, organizar notas y editar archivos de te
 
 ## Instalación
 
-1. Descarga el archivo `Notas-Setup-0.1.0-x64.exe` de la página de versiones. El instalador no tiene firma digital. Puedes comparar el resultado de `Get-FileHash .\Notas-Setup-0.1.0-x64.exe` con el archivo `SHA256SUMS.txt` de la misma versión.
+1. Descarga el archivo `Notas-Setup-0.1.1-x64.exe` de la página de versiones. El instalador no tiene firma digital. Puedes comparar el resultado de `Get-FileHash .\Notas-Setup-0.1.1-x64.exe` con el archivo `SHA256SUMS.txt` de la misma versión.
 2. Cierra Notas si ya está en ejecución. Instala la aplicación para tu cuenta de Windows.
 3. Abre **Notas** desde Inicio. También puedes usar **Abrir con** o **Enviar a** en el Explorador. El instalador conserva tus aplicaciones predeterminadas.
 

@@ -17,7 +17,7 @@ try {
     }
     & $Compiler /Q installer/Notas.iss
     if($LASTEXITCODE -ne 0){throw 'Error de Inno Setup'}
-    $file=Get-Item dist/Notas-Setup-0.1.0-x64.exe
+    $file=Get-Item dist/Notas-Setup-0.1.1-x64.exe
     $sum=(Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
     "$sum  $($file.Name)" | Set-Content dist/SHA256SUMS.txt -Encoding ascii
 } finally {

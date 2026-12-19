@@ -9,6 +9,9 @@ use windows_sys::Win32::{
 const HEIGHT: f32 = 55.;
 const BUTTON: f32 = 21.;
 thread_local! {
+    // egui-winit 0.31 takes button positions from the last CursorMoved.
+    // Keep Windows' client coordinates until the corresponding input batch.
+    static CLICKS:std::cell::RefCell<std::collections::VecDeque<(PointerButton,bool,Pos2)>>=const{std::cell::RefCell::new(std::collections::VecDeque::new())};
     static SCALE:std::cell::Cell<f32>=const{std::cell::Cell::new(1.)};
     static CONTROLS:std::cell::RefCell<Vec<Rect>>=const{std::cell::RefCell::new(Vec::new())};
 }
@@ -28,6 +31,64 @@ impl Caption {
             0.
         } else {
             BUTTON * 3. + 10.
+        }
+    }
+    pub fn align_input(&self, ctx: &Context, raw: &mut RawInput) {
+        let scale = raw
+            .viewport()
+            .native_pixels_per_point
+            .map_or_else(|| ctx.pixels_per_point(), |dpi| dpi * ctx.zoom_factor());
+        if !scale.is_finite() || scale <= 0. {
+            return;
+        }
+        let changed = SCALE.replace(scale) != scale;
+        CLICKS.with_borrow_mut(|clicks| {
+            if !raw.events.iter().any(|e| matches!(e, Event::Touch { .. })) {
+                for event in &mut raw.events {
+                    if let Event::PointerButton {
+                        pos,
+                        button,
+                        pressed,
+                        ..
+                    } = event
+                    {
+                        if let Some(i) = clicks
+                            .iter()
+                            .position(|(b, down, _)| b == button && down == pressed)
+                        {
+                            if let Some((_, _, physical)) = clicks.remove(i) {
+                                *pos = physical / scale;
+                            }
+                        }
+                    }
+                }
+            }
+            clicks.clear();
+        });
+        // Windows may change monitors while the pointer remains stationary.
+        if changed
+            && self.hwnd != 0
+            && ctx.input(|i| i.pointer.hover_pos().is_some())
+            && !raw.events.iter().any(|e| {
+                matches!(
+                    e,
+                    Event::PointerGone
+                        | Event::PointerMoved(_)
+                        | Event::Touch { .. }
+                        | Event::PointerButton { .. }
+                )
+            })
+        {
+            let mut pt = windows_sys::Win32::Foundation::POINT::default();
+            unsafe {
+                if GetCursorPos(&mut pt) != 0
+                    && windows_sys::Win32::Graphics::Gdi::ScreenToClient(self.hwnd as HWND, &mut pt)
+                        != 0
+                {
+                    raw.events
+                        .push(Event::PointerMoved(pos2(pt.x as f32, pt.y as f32) / scale));
+                }
+            }
         }
     }
     pub fn begin(&self, ctx: &Context) {
@@ -201,6 +262,22 @@ unsafe extern "system" fn frame_proc(
                 }
                 return 0;
             }
+            WM_LBUTTONDOWN | WM_LBUTTONUP | WM_RBUTTONDOWN | WM_RBUTTONUP | WM_MBUTTONDOWN
+            | WM_MBUTTONUP => {
+                let button = match msg {
+                    WM_LBUTTONDOWN | WM_LBUTTONUP => PointerButton::Primary,
+                    WM_RBUTTONDOWN | WM_RBUTTONUP => PointerButton::Secondary,
+                    _ => PointerButton::Middle,
+                };
+                let down = matches!(msg, WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_MBUTTONDOWN);
+                let pt = pos2(lp as i16 as f32, (lp >> 16) as i16 as f32);
+                CLICKS.with_borrow_mut(|q| {
+                    if q.len() == 64 {
+                        q.pop_front();
+                    }
+                    q.push_back((button, down, pt));
+                });
+            }
             WM_NCHITTEST => {
                 let mut r = RECT::default();
                 let mut point = windows_sys::Win32::Foundation::POINT {
@@ -236,4 +313,70 @@ fn caption_regions() {
     assert_eq!(at(780., 16., false), HTCAPTION);
     assert_eq!(at(300., 56., false), HTCLIENT);
     assert_eq!(at(2., 599., false), HTBOTTOMLEFT);
+}
+#[test]
+fn click_uses_client_position_at_current_dpi() {
+    let c = Context::default();
+    let caption = Caption::default();
+    for dpi in [1., 1.25, 1.5, 1.75, 2., 1.] {
+        let mut raw = RawInput::default();
+        raw.viewports
+            .get_mut(&ViewportId::ROOT)
+            .unwrap()
+            .native_pixels_per_point = Some(dpi);
+        for (down, point) in [(true, pos2(64., 32.)), (false, pos2(-4., 52.))] {
+            CLICKS.with_borrow_mut(|q| q.push_back((PointerButton::Primary, down, point * dpi)));
+            raw.events.push(Event::PointerButton {
+                pos: point - vec2(0., 14.),
+                button: PointerButton::Primary,
+                pressed: down,
+                modifiers: Modifiers::NONE,
+            });
+        }
+        caption.align_input(&c, &mut raw);
+        for (e, expected) in raw.events.iter().zip([pos2(64., 32.), pos2(-4., 52.)]) {
+            assert!(matches!(e,Event::PointerButton{pos,..} if *pos==expected));
+        }
+    }
+}
+#[test]
+fn caption_dispatch_with_stale_hover() {
+    let ctx = Context::default();
+    let caption = Caption::default();
+    for dpi in [1.0, 1.25, 1.5, 1.75, 2., 1.] {
+        let mut result = None;
+        for step in 0..5 {
+            let mut raw = RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(850., 600.))),
+                ..Default::default()
+            };
+            raw.viewports
+                .get_mut(&ViewportId::ROOT)
+                .unwrap()
+                .native_pixels_per_point = Some(dpi);
+            let stale = pos2(64., 12.);
+            if step < 3 {
+                raw.events.push(Event::PointerMoved(stale));
+            } else {
+                let down = step == 3;
+                CLICKS.with_borrow_mut(|q| {
+                    q.push_back((PointerButton::Primary, down, pos2(64., 32.) * dpi))
+                });
+                raw.events.push(Event::PointerButton {
+                    pos: stale,
+                    button: PointerButton::Primary,
+                    pressed: down,
+                    modifiers: Modifiers::NONE,
+                });
+            }
+            caption.align_input(&ctx, &mut raw);
+            let _ = ctx.run(raw, |ctx| {
+                caption.begin(ctx);
+                CentralPanel::default().frame(Frame::NONE).show(ctx, |ui| {
+                    result = Caption::buttons(ui, false, false);
+                });
+            });
+        }
+        assert_eq!(result, Some(SC_MAXIMIZE), "DPI scale {dpi}");
+    }
 }

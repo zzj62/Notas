@@ -527,6 +527,7 @@ impl eframe::App for App {
         [0.; 4]
     }
     fn raw_input_hook(&mut self, ctx: &Context, raw: &mut RawInput) {
+        self.caption.align_input(ctx, raw);
         if self.test && std::env::args().nth(2).as_deref() == Some("scrollhover") {
             let bounds = raw.screen_rect.unwrap_or_else(|| ctx.screen_rect());
             raw.events

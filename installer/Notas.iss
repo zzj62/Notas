@@ -1,9 +1,9 @@
 ﻿[Setup]
 AppId={{BA4E1082-9472-4A4D-9824-3C270AAA165F}
 AppName=Notas
-AppVersion=0.1.0
-AppVerName=Notas 0.1.0
-VersionInfoVersion=0.1.0.0
+AppVersion=0.1.1
+AppVerName=Notas 0.1.1
+VersionInfoVersion=0.1.1.0
 DefaultDirName={localappdata}\Programs\NotasRust
 DisableProgramGroupPage=yes
 DisableDirPage=yes
@@ -15,8 +15,9 @@ ChangesAssociations=yes
 SetupIconFile=..\nativa\notas.ico
 UninstallDisplayIcon={app}\Notas.exe
 WizardStyle=modern
+ShowLanguageDialog=no
 OutputDir=..\dist
-OutputBaseFilename=Notas-Setup-0.1.0-x64
+OutputBaseFilename=Notas-Setup-0.1.1-x64
 Compression=lzma2/max
 SolidCompression=yes
 CloseApplications=yes
@@ -59,3 +60,32 @@ Root: HKCU; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueN
 #include "types.iss"
 [Run]
 Filename: "{app}\Notas.exe"; Description: "{cm:LaunchProgram,Notas}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+// Switch the GUI thread before Inno creates the wizard and its controls.
+// The system DPI mode remains the fallback on early Windows 10 builds.
+function SetThreadDpiAwarenessContext(Context: LongInt): LongInt;
+  external 'SetThreadDpiAwarenessContext@user32.dll stdcall delayload';
+
+procedure ConfigureDpi;
+begin
+  if GetWindowsVersion >= $0A000000 then
+    try
+      if SetThreadDpiAwarenessContext(-4) = 0 then
+        SetThreadDpiAwarenessContext(-3);
+    except
+      Log('Using system DPI scaling');
+    end;
+end;
+
+function InitializeSetup(): Boolean;
+begin
+  ConfigureDpi;
+  Result := True;
+end;
+
+function InitializeUninstall(): Boolean;
+begin
+  ConfigureDpi;
+  Result := True;
+end;
