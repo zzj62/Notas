@@ -33,10 +33,10 @@ impl App {
     }
     pub(crate) fn try_attach(&mut self, name: String, b: &[u8]) -> Result<(), String> {
         if self.private_edit.is_some() {
-            return Err("Las notas protegidas no admiten adjuntos externos.".into());
+            return Err("Protected notes cannot contain external attachments.".into());
         }
         if b.len() > 64 * 1024 * 1024 {
-            return Err("El archivo supera 64 MB.".into());
+            return Err("The file exceeds 64 MB.".into());
         }
         let k = id();
         if let Err(e) = atomic(&self.dir.join("Adjuntos").join(&k), b) {
@@ -77,7 +77,7 @@ impl App {
                     return;
                 }
                 "duplicate" | "mic" | "draw" | "clip" => {
-                    self.say("Para evitar copias sin cifrar, esta opción está desactivada en notas protegidas.");
+                    self.say("This option is disabled for protected notes to prevent unencrypted copies.");
                     return;
                 }
                 "sync" | "backup" | "restore" | "import" | "trash" | "open" | "files" | "lock"
@@ -93,7 +93,7 @@ impl App {
                 let result = if self.desk {
                     let t = &self.tabs[self.tab];
                     if t.binary {
-                        self.say("Impresión disponible para texto.");
+                        self.say("Printing is available for text only.");
                         return;
                     }
                     windows_io::print(self.hwnd, &t.name, &t.text)
@@ -114,7 +114,7 @@ impl App {
             "reset" => self.zoom = 1.,
             "in" => self.zoom = (self.zoom + 0.1).min(3.),
             "out" => self.zoom = (self.zoom - 0.1).max(0.55),
-            "new" if self.desk => self.blank("Sin título.txt".into(), String::new()),
+            "new" if self.desk => self.blank("Untitled.txt".into(), String::new()),
             "follow" | "follow_id" => {
                 if let Some(i) = self.db.notes.iter().position(|n| {
                     !n.deleted
@@ -128,7 +128,7 @@ impl App {
                     self.search.clear();
                     self.select(i)
                 } else {
-                    self.say("No se encontró la nota.")
+                    self.say("Note not found.")
                 }
             }
             "new" => self.add(Doc::default()),
@@ -140,7 +140,7 @@ impl App {
                     self.desk = true
                 }
             }
-            "blank" => self.blank("Sin título.txt".into(), String::new()),
+            "blank" => self.blank("Untitled.txt".into(), String::new()),
             "open" => {
                 if let Some(paths) = rfd::FileDialog::new().pick_files() {
                     self.load_paths(ctx, paths)
@@ -148,7 +148,7 @@ impl App {
             }
             "save" if !self.desk => {
                 if self.save() {
-                    self.say("Biblioteca guardada")
+                    self.say("Library saved")
                 }
             }
             "search" if !self.desk => {
@@ -188,7 +188,7 @@ impl App {
                 let name = t.name.clone();
                 let binary = self.files.previews.lock().unwrap().get(&t.id).cloned();
                 if t.text.len() > 1500000 {
-                    self.say("Demasiado texto para una nota.");
+                    self.say("Too much text for one note.");
                     return;
                 }
                 self.add(Doc {
@@ -224,7 +224,7 @@ impl App {
                 if a == "rename"
                     && let Some(f) = self.db.folders.iter().find(|f| f.id == self.target)
                 {
-                    self.input = f.name.clone();
+                    self.input = f.display_name().to_owned();
                     self.again = f.rule.clone()
                 }
             }
@@ -247,7 +247,7 @@ impl App {
                 self.change();
                 self.filter("*".into())
             }
-            _ if self.idx >= self.db.notes.len() => self.say("Selecciona o crea una nota primero."),
+            _ if self.idx >= self.db.notes.len() => self.say("Select or create a note first."),
             "trash" => {
                 let n = &mut self.db.notes[self.idx];
                 n.deleted = !n.deleted;
@@ -255,7 +255,7 @@ impl App {
                 self.filter(self.folder.clone())
             }
             "move" => self.ask(a),
-            _ if self.db.notes[self.idx].deleted => self.say("Restaura la nota para editarla."),
+            _ if self.db.notes[self.idx].deleted => self.say("Restore the note to edit it."),
             "pin" => {
                 let n = &mut self.db.notes[self.idx];
                 n.pin = !n.pin;
@@ -327,7 +327,7 @@ impl App {
                                 Err(e) => self.say(e),
                             }
                         } else {
-                            self.say("Archivo no accesible o mayor de 64 MB.")
+                            self.say("File unavailable or larger than 64 MB.")
                         }
                     }
                 }
@@ -371,11 +371,7 @@ impl App {
                         |e| result = e,
                     );
                     self.files.run(files::Task::Close(token), |_| {});
-                    self.say(
-                        result["message"]
-                            .as_str()
-                            .unwrap_or("Exportación completada"),
-                    )
+                    self.say(result["message"].as_str().unwrap_or("Export complete"))
                 }
             }
             "undo" | "redo" => {
@@ -717,93 +713,93 @@ impl App {
         go: &mut bool,
     ) {
         let title = match kind {
-            "unlock" => "Desbloquear nota",
-            "Aa" => "Formato",
-            "sync" => "Sincronización cifrada",
-            "org" => "Organizar",
-            "more" => "Más opciones",
-            "filemenu" | "files" => "Archivos",
-            "folder" => "Nueva carpeta",
-            "smart" => "Carpeta inteligente",
-            "sub" => "Nueva subcarpeta",
-            "parent" => "Mover carpeta a…",
-            "foldermenu" => "Carpeta",
-            "rename" => "Renombrar",
-            "tag" => "Añadir etiqueta",
-            "history" => "Historial de versiones",
-            "move" => "Mover a…",
-            "search" => "Buscar notas",
-            "discard" => "Cambios sin guardar",
-            "draw" => "Dibujo",
+            "unlock" => "Unlock Note",
+            "Aa" => "Format",
+            "sync" => "Encrypted Sync",
+            "org" => "Organize",
+            "more" => "More Options",
+            "filemenu" | "files" => "Files",
+            "folder" => "New Folder",
+            "smart" => "Smart Folder",
+            "sub" => "New Subfolder",
+            "parent" => "Move Folder to…",
+            "foldermenu" => "Folder",
+            "rename" => "Rename",
+            "tag" => "Add Tag",
+            "history" => "Version History",
+            "move" => "Move to…",
+            "search" => "Search Notes",
+            "discard" => "Unsaved Changes",
+            "draw" => "Drawing",
 
-            "share" => "Exportar texto",
-            "backup" => "Crear copia cifrada",
-            "restore" => "Importar copia cifrada",
-            "import" => "Importar notas de la versión anterior",
+            "share" => "Export Text",
+            "backup" => "Create Encrypted Backup",
+            "restore" => "Import Encrypted Backup",
+            "import" => "Import Notes from an Earlier Version",
             "lock" => {
                 if self.db.notes[self.idx].vault.is_some() {
-                    "Quitar contraseña"
+                    "Remove Password"
                 } else {
-                    "Bloquear con contraseña"
+                    "Lock with Password"
                 }
             }
-            _ => "Adjunto",
+            _ => "Attachment",
         };
 
-        let zoom = format!("Zoom · {:.0} %", self.zoom * 100.);
+        let zoom = format!("Zoom · {:.0}%", self.zoom * 100.);
         let items: &[(&str, &str)] = match kind {
-            "appearance" => &[("Claro", "light_mode"), ("Oscuro", "dark_mode")],
+            "appearance" => &[("Light", "light_mode"), ("Dark", "dark_mode")],
             "zoom_menu" => &[
-                ("Acercar", "in"),
-                ("Alejar", "out"),
-                ("Tamaño real", "reset"),
+                ("Zoom In", "in"),
+                ("Zoom Out", "out"),
+                ("Actual Size", "reset"),
             ],
             "Aa" => &[
-                ("Título", "h1"),
-                ("Encabezado", "h2"),
-                ("Subencabezado", "h3"),
-                ("Monoespaciado", "pre"),
-                ("Cuerpo", "body"),
-                ("Negrita", "b"),
-                ("Cursiva", "i"),
-                ("Subrayado", "u"),
-                ("Tachado", "s"),
-                ("Resaltar", "mark"),
-                ("Lista con viñetas", "bullet"),
-                ("Lista numerada", "number"),
-                ("Cita", "quote"),
-                ("Aumentar sangría", "indent"),
-                ("Reducir sangría", "outdent"),
-                ("Quitar formato", "clear_format"),
+                ("Title", "h1"),
+                ("Heading", "h2"),
+                ("Subheading", "h3"),
+                ("Monospaced", "pre"),
+                ("Body", "body"),
+                ("Bold", "b"),
+                ("Italic", "i"),
+                ("Underline", "u"),
+                ("Strikethrough", "s"),
+                ("Highlight", "mark"),
+                ("Bulleted List", "bullet"),
+                ("Numbered List", "number"),
+                ("Block Quote", "quote"),
+                ("Increase Indent", "indent"),
+                ("Decrease Indent", "outdent"),
+                ("Clear Formatting", "clear_format"),
             ],
             "org" => &[
-                ("Nueva carpeta", "folder"),
-                ("Nueva carpeta inteligente", "smart"),
-                ("Importar notas anteriores…", "import"),
-                ("Sincronizar…", "sync"),
-                ("Copia cifrada…", "backup"),
-                ("Importar copia…", "restore"),
-                ("Cambiar apariencia", "light"),
+                ("New Folder", "folder"),
+                ("New Smart Folder", "smart"),
+                ("Import Previous Notes…", "import"),
+                ("Sync…", "sync"),
+                ("Encrypted Backup…", "backup"),
+                ("Import Backup…", "restore"),
+                ("Change Appearance", "light"),
             ],
             "filemenu" => &[
-                ("Guardar como…", "as"),
-                ("Imprimir…", "print"),
-                ("Buscar y reemplazar", "replace"),
-                ("Ir a línea", "goto"),
-                ("Volver a cargar", "reload"),
-                ("Acercar", "in"),
-                ("Alejar", "out"),
-                ("Cerrar pestaña", "close"),
+                ("Save As…", "as"),
+                ("Print…", "print"),
+                ("Find and Replace", "replace"),
+                ("Go to Line", "goto"),
+                ("Reload", "reload"),
+                ("Zoom In", "in"),
+                ("Zoom Out", "out"),
+                ("Close Tab", "close"),
             ],
             "files" => &[
-                ("Abrir archivos…    Ctrl + O", "open"),
-                ("Nuevo texto", "blank"),
+                ("Open Files…    Ctrl + O", "open"),
+                ("New Text File", "blank"),
             ],
             "foldermenu" => &[
-                ("Nueva subcarpeta", "sub"),
-                ("Mover carpeta…", "parent"),
-                ("Cambiar nombre", "rename"),
-                ("Eliminar carpeta y conservar notas", "deletefolder"),
+                ("New Subfolder", "sub"),
+                ("Move Folder…", "parent"),
+                ("Rename", "rename"),
+                ("Delete Folder and Keep Notes", "deletefolder"),
             ],
             "more"
                 if self.private_edit.is_none()
@@ -814,56 +810,56 @@ impl App {
                         .is_some_and(|n| n.vault.is_some()) =>
             {
                 &[
-                    ("Desbloquear", "unlock"),
-                    ("Quitar contraseña…", "lock"),
-                    ("Mover a…", "move"),
-                    ("Cambiar apariencia", "light"),
-                    ("Eliminar", "trash"),
+                    ("Unlock", "unlock"),
+                    ("Remove Password…", "lock"),
+                    ("Move to…", "move"),
+                    ("Change Appearance", "light"),
+                    ("Delete", "trash"),
                 ]
             }
             "more" => &[
-                ("Apariencia", "appearance"),
+                ("Appearance", "appearance"),
                 (&zoom, "zoom_menu"),
                 (
                     if self.db.notes.get(self.idx).is_some_and(|n| n.pin) {
-                        "Soltar nota"
+                        "Unpin Note"
                     } else {
-                        "Fijar nota"
+                        "Pin Note"
                     },
                     "pin",
                 ),
-                ("Mover a…", "move"),
-                ("Etiquetas…", "tag"),
-                ("Historial de versiones", "history"),
+                ("Move to…", "move"),
+                ("Tags…", "tag"),
+                ("Version History", "history"),
                 if self.private_edit.is_some() {
-                    ("Volver a bloquear", "relock")
+                    ("Lock Again", "relock")
                 } else {
-                    ("Bloquear con contraseña", "lock")
+                    ("Lock with Password", "lock")
                 },
                 if self.private_edit.is_some() {
-                    ("Quitar contraseña…", "lock")
+                    ("Remove Password…", "lock")
                 } else {
-                    ("Duplicar", "duplicate")
+                    ("Duplicate", "duplicate")
                 },
-                ("Insertar tabla", "table"),
-                ("Adjuntar archivos", "clip"),
-                ("Añadir enlace", "link"),
-                ("Grabar audio", "mic"),
-                ("Dibujar", "draw"),
-                ("Exportar…", "share"),
+                ("Insert Table", "table"),
+                ("Attach Files", "clip"),
+                ("Add Link", "link"),
+                ("Record Audio", "mic"),
+                ("Draw", "draw"),
+                ("Export…", "share"),
                 (
                     if self.db.notes.get(self.idx).is_some_and(|n| n.deleted) {
-                        "Restaurar"
+                        "Restore"
                     } else {
-                        "Eliminar"
+                        "Delete"
                     },
                     "trash",
                 ),
             ],
             "share" => &[
-                ("Texto plano (.txt)", "as"),
-                ("Página web (.html)", "html"),
-                ("Imprimir…", "print"),
+                ("Plain Text (.txt)", "as"),
+                ("Web Page (.html)", "html"),
+                ("Print…", "print"),
             ],
             _ => &[],
         };
@@ -958,14 +954,14 @@ impl App {
                         ui.horizontal(|ui| {
                             ui.add_space(10.);
                             ui.label(
-                                RichText::new("Transparencia")
+                                RichText::new("Transparency")
                                     .font(font(13.5, false))
                                     .color(p.text),
                             );
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                 ui.add_space(10.);
                                 ui.label(
-                                    RichText::new(format!("{percent} %"))
+                                    RichText::new(format!("{percent}%"))
                                         .font(font(12.5, false))
                                         .color(p.dim),
                                 );
@@ -982,9 +978,7 @@ impl App {
                                         .show_value(false)
                                         .trailing_fill(true),
                                 )
-                                .on_hover_text(
-                                    "Barra lateral e islas · Doble clic para restablecer",
-                                );
+                                .on_hover_text("Sidebar and toolbar · Double-click to reset");
                             if slider.double_clicked() {
                                 percent = DEFAULT_TRANSPARENCY;
                             }
@@ -1002,16 +996,13 @@ impl App {
             ui.separator();
             match kind {
                 "discard" => {
-                    ui.label(format!(
-                        "¿Guardar los cambios en «{}»?",
-                        self.tabs[self.tab].name
-                    ));
+                    ui.label(format!("Save changes to “{}”?", self.tabs[self.tab].name));
                     ui.horizontal(|ui| {
-                        if ui.button("Guardar").clicked() && self.write_tab(false) {
+                        if ui.button("Save").clicked() && self.write_tab(false) {
                             *done = true;
                             self.remove_tab(ctx)
                         }
-                        if ui.button("Descartar").clicked() {
+                        if ui.button("Discard").clicked() {
                             *done = true;
                             self.remove_tab(ctx)
                         }
@@ -1030,13 +1021,13 @@ impl App {
                 }
                 "draw" => {
                     if let Some(b) = self.pad.draw(ui) {
-                        self.attach("Dibujo.png".into(), &b);
+                        self.attach("Drawing.png".into(), &b);
                         *done = true
                     }
                 }
                 "parent" => {
                     let mut parent = None;
-                    if ui.button("En mi PC").clicked() {
+                    if ui.button("On My PC").clicked() {
                         parent = Some(String::new())
                     }
                     for f in &self.db.folders {
@@ -1056,7 +1047,7 @@ impl App {
                             };
                             cur = up;
                         }
-                        if valid && ui.button(&f.name).clicked() {
+                        if valid && ui.button(f.display_name()).clicked() {
                             parent = Some(f.id.clone())
                         }
                     }
@@ -1070,7 +1061,7 @@ impl App {
                 }
                 "move" => {
                     for f in &self.db.folders {
-                        if f.rule.is_empty() && ui.button(&f.name).clicked() {
+                        if f.rule.is_empty() && ui.button(f.display_name()).clicked() {
                             self.db.notes[self.idx].folder = f.id.clone();
                             *done = true
                         }
@@ -1087,14 +1078,14 @@ impl App {
                         .unwrap_or(&mut self.db.notes[self.idx]);
                     let mut restore = None;
                     if n.history.is_empty() {
-                        ui.label("Todavía no hay versiones anteriores.");
+                        ui.label("No previous versions yet.");
                     }
                     ScrollArea::vertical().max_height(350.).show(ui, |ui| {
                         for (t, d) in n.history.iter().rev() {
                             if ui
                                 .button(format!(
                                     "{}    {}",
-                                    panels::date(*t).format("%d/%m/%Y %H:%M"),
+                                    panels::date(*t).format("%b %d, %Y %H:%M"),
                                     d.title()
                                 ))
                                 .on_hover_text(&d.text)
@@ -1116,15 +1107,17 @@ impl App {
                     }
                 }
                 "import" => {
-                    ui.label("Se copiarán las notas nuevas, sus carpetas, el historial y los adjuntos compatibles. Se omiten la papelera y las notas ya importadas. Se conserva la biblioteca original.");
-                    if ui.button("Importar copia").clicked() {
+                    ui.label("New notes, folders, history and supported attachments will be copied. Notes already imported will be skipped. The original library will remain unchanged.");
+                    if ui.button("Import Backup").clicked() {
                         *go = true
                     }
                 }
                 _ => {
                     let pw = matches!(kind, "unlock" | "lock" | "backup" | "restore" | "sync");
                     if kind == "sync" {
-                        ui.label("Usa una carpeta compartida entre instalaciones de Notas.");
+                        ui.label(
+                            "Choose a shared folder that both installations of Notas can access.",
+                        );
                     }
                     let confirm = kind == "backup"
                         || kind == "sync"
@@ -1132,7 +1125,7 @@ impl App {
                     let box1 = ui.add(
                         TextEdit::singleline(&mut self.input)
                             .password(pw)
-                            .hint_text(if pw { "Contraseña" } else { "Escribe aquí" }),
+                            .hint_text(if pw { "Password" } else { "Type here" }),
                     );
                     if !box1.has_focus() && !ui.ctx().wants_keyboard_input() {
                         box1.request_focus()
@@ -1141,7 +1134,7 @@ impl App {
                         ui.add(
                             TextEdit::singleline(&mut self.again)
                                 .password(true)
-                                .hint_text("Repite la contraseña"),
+                                .hint_text("Confirm password"),
                         );
                     }
                     if kind == "smart"
@@ -1152,22 +1145,24 @@ impl App {
                                 .iter()
                                 .any(|f| f.id == self.target && !f.rule.is_empty())
                     {
-                        ui.label("Combina filtros con espacios. Usa | para admitir alternativas.");
+                        ui.label(
+                            "Separate filters with spaces. Use the vertical bar for alternatives.",
+                        );
                         ui.horizontal_wrapped(|ui| {
                             for k in [
-                                "pendientes",
-                                "tareas",
-                                "fijadas",
-                                "sin-etiqueta",
-                                "imágenes",
-                                "adjuntos",
+                                "pending",
+                                "tasks",
+                                "pinned",
+                                "untagged",
+                                "images",
+                                "attachments",
                                 "pdf",
                                 "audio",
-                                "enlaces",
-                                "tablas",
-                                "hoy",
-                                "días:7",
-                                "bloqueadas",
+                                "links",
+                                "tables",
+                                "today",
+                                "days:7",
+                                "locked",
                                 "|",
                             ] {
                                 if ui.small_button(k).clicked() {
@@ -1178,14 +1173,14 @@ impl App {
                                 }
                             }
                         });
-                        ui.label("También puedes escribir #etiquetas, texto o carpeta:Viajes.");
+                        ui.label("You can also use #tags, text or folder:Travel.");
                         ui.text_edit_singleline(&mut self.again);
                     }
-                    if ui.button("Aceptar").clicked() || ui.input(|i| i.key_pressed(Key::Enter)) {
+                    if ui.button("OK").clicked() || ui.input(|i| i.key_pressed(Key::Enter)) {
                         *go = true
                     }
                     if *go && confirm && self.input != self.again {
-                        self.say("Las contraseñas no coinciden.");
+                        self.say("Passwords do not match.");
                         *go = false
                     }
                 }
@@ -1195,7 +1190,7 @@ impl App {
             return;
         }
         ui.separator();
-        if ui.button("Cerrar").clicked() {
+        if ui.button("Close").clicked() {
             self.closing = false;
             *done = true
         }
@@ -1203,7 +1198,7 @@ impl App {
     pub(crate) fn submit(&mut self, k: &str) -> Result<(), String> {
         let value = self.input.trim().to_owned();
         if value.is_empty() && k != "import" {
-            return Err("Completa el campo.".into());
+            return Err("Fill in this field.".into());
         }
         match k {
             "search" => {
@@ -1256,7 +1251,7 @@ impl App {
                 };
                 if k == "smart" {
                     if self.again.trim().is_empty() {
-                        return Err("Añade un filtro.".into());
+                        return Err("Add a filter.".into());
                     }
                     f.rule = self.again.clone()
                 }
@@ -1266,7 +1261,7 @@ impl App {
                         .folders
                         .iter_mut()
                         .find(|f| f.id == self.target && f.rule.is_empty())
-                        .ok_or("Elige una carpeta normal.")?;
+                        .ok_or("Choose a regular folder.")?;
                     parent.closed = false;
                     f.parent = self.target.clone()
                 }
@@ -1278,18 +1273,16 @@ impl App {
             "sync" => {
                 if let Some(path) = rfd::FileDialog::new().pick_folder() {
                     let count = self.sync(&path, &self.input.clone())?;
-                    self.say(format!(
-                        "Sincronización completada · {count} copias en conflicto."
-                    ))
+                    self.say(format!("Sync complete · Conflict copies: {count}"))
                 }
             }
             "backup" => {
                 if let Some(path) = rfd::FileDialog::new()
-                    .set_file_name("Biblioteca.nativa")
+                    .set_file_name("Library.nativa")
                     .save_file()
                 {
                     if path.extension().is_none_or(|e| e != "nativa") {
-                        return Err("Usa la extensión .nativa para la copia.".into());
+                        return Err("Use the .nativa extension for the backup.".into());
                     }
                     let mut files = std::collections::BTreeMap::new();
                     use base64::Engine;
@@ -1312,7 +1305,7 @@ impl App {
                     let encrypted = encrypt(&data, &self.input, "NotasNativa")?;
                     atomic(&path, &serde_json::to_vec(&encrypted).unwrap())
                         .map_err(|e| e.to_string())?;
-                    self.say("Copia cifrada guardada.")
+                    self.say("Encrypted backup saved.")
                 }
             }
             "restore" => {
@@ -1326,7 +1319,7 @@ impl App {
                     db.validate()?;
                     for (k, data) in files {
                         if k.len() != 24 || !k.bytes().all(|b| b.is_ascii_hexdigit()) {
-                            return Err("Adjunto no válido.".into());
+                            return Err("Invalid attachment.".into());
                         }
                         let dest = self.dir.join("Adjuntos").join(k);
                         if !dest.exists() {
@@ -1350,7 +1343,7 @@ impl App {
                         }
                     }
                     self.change();
-                    self.say("Se han añadido las notas que faltaban.")
+                    self.say("Missing notes have been added.")
                 }
             }
             _ => {}

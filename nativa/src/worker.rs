@@ -99,13 +99,13 @@ impl App {
                 Modal::new(Id::new("working")).show(ctx, |ui| {
                     ui.horizontal(|ui| {
                         ui.spinner();
-                        ui.label("Procesando…");
+                        ui.label("Working…");
                     });
                 });
                 ctx.request_repaint_after(Duration::from_millis(32));
                 return true;
             }
-            Err(_) => Err("La operación se interrumpió.".into()),
+            Err(_) => Err("The operation was interrupted.".into()),
             Ok(r) => r,
         };
         self.job = None;
@@ -122,7 +122,7 @@ impl App {
                 }
                 Err(e) => self.say(e),
             },
-            Ok(Output::Export) => self.say("Exportación completada"),
+            Ok(Output::Export) => self.say("Export complete"),
             Ok(Output::Library(db, idx, folder, edit, view, dirty, msg)) => {
                 self.db = db;
                 self.idx = idx;

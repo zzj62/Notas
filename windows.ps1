@@ -4,7 +4,7 @@ $ErrorActionPreference='Stop'
 if($Build -and !$Unregister){
     $manifest=Join-Path $PSScriptRoot 'nativa\Cargo.toml'
     cargo build --manifest-path $manifest --release --locked
-    if($LASTEXITCODE -ne 0){throw 'No se pudo compilar Notas.'}
+    if($LASTEXITCODE -ne 0){throw 'Could not build Notas.'}
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'nativa\target\release\Notas.exe') -Destination (Join-Path $PSScriptRoot 'Notas.exe') -Force
 }
 $root=[Microsoft.Win32.Registry]::CurrentUser
@@ -29,7 +29,7 @@ function Remove-NotasValue($path,$name){
 $cmd='"'+$exe+'" "%1"'
 $icon='"'+$exe+'",0'
 if($Unregister){
-    if($root.OpenSubKey($apppath).GetValue('') -ne $exe){throw 'No se reconoce la instalacion.'}
+    if($root.OpenSubKey($apppath).GetValue('') -ne $exe){throw 'Unknown installation.'}
     foreach($type in $types){Remove-NotasValue "Software\Classes\.$type\OpenWithProgids" $prog}
     Remove-NotasValue 'Software\RegisteredApplications' 'NotasRust'
     foreach($path in $apppath,$app,$cap,$verb,"Software\Classes\$prog"){
@@ -40,7 +40,7 @@ if($Unregister){
     }
 } else {
     foreach($link in $links){
-        if((Test-Path -LiteralPath $link) -and $shell.CreateShortcut($link).TargetPath -ne $exe){throw "Ya existe otro acceso directo en $link"}
+        if((Test-Path -LiteralPath $link) -and $shell.CreateShortcut($link).TargetPath -ne $exe){throw "A different shortcut already exists at $link"}
     }
     if(!(Test-Path -LiteralPath $dest)){New-Item -ItemType Directory -Path $dest | Out-Null}
     foreach($file in 'Notas.exe','Notas.txt'){
@@ -54,15 +54,15 @@ if($Unregister){
     Set-NotasValue $app 'FriendlyAppName' 'Notas'
     Set-NotasValue "$app\DefaultIcon" '' $icon
     Set-NotasValue "$app\shell\open\command" '' $cmd
-    Set-NotasValue "Software\Classes\$prog" '' 'Documento de texto de Notas'
+    Set-NotasValue "Software\Classes\$prog" '' 'Notas Text Document'
     Set-NotasValue "Software\Classes\$prog\DefaultIcon" '' $icon
     Set-NotasValue "Software\Classes\$prog\shell\open" 'MultiSelectModel' 'Document'
     Set-NotasValue "Software\Classes\$prog\shell\open\command" '' $cmd
     Set-NotasValue $cap 'ApplicationName' 'Notas'
-    Set-NotasValue $cap 'ApplicationDescription' 'Editor de texto y biblioteca de notas locales'
+    Set-NotasValue $cap 'ApplicationDescription' 'Text editor and local notes library'
     Set-NotasValue $cap 'ApplicationIcon' $icon
     Set-NotasValue 'Software\RegisteredApplications' 'NotasRust' $cap
-    Set-NotasValue $verb '' 'Abrir con Notas'
+    Set-NotasValue $verb '' 'Open with Notas'
     Set-NotasValue $verb 'Icon' $icon
     Set-NotasValue $verb 'MultiSelectModel' 'Document'
     Set-NotasValue "$verb\command" '' $cmd
@@ -76,7 +76,7 @@ if($Unregister){
         $shortcut.TargetPath=$exe
         $shortcut.WorkingDirectory=$dest
         $shortcut.IconLocation="$exe,0"
-        $shortcut.Description='Abrir Notas y editar archivos de texto'
+        $shortcut.Description='Open Notas and edit text files'
         $shortcut.Save()
     }
 }

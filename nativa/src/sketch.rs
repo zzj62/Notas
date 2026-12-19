@@ -47,7 +47,7 @@ impl Pad {
                     self.erase = false
                 }
             }
-            ui.toggle_value(&mut self.erase, "Borrador");
+            ui.toggle_value(&mut self.erase, "Eraser");
             ui.add(Slider::new(&mut self.width, 1.0..=18.).suffix(" px"));
         });
         let size = vec2(
@@ -86,21 +86,21 @@ impl Pad {
         let mut image = None;
         ui.horizontal(|ui| {
             if ui
-                .add_enabled(!self.lines.is_empty(), Button::new("Deshacer"))
+                .add_enabled(!self.lines.is_empty(), Button::new("Undo"))
                 .clicked()
                 && let Some(l) = self.lines.pop()
             {
                 self.undone.push(l)
             }
             if ui
-                .add_enabled(!self.undone.is_empty(), Button::new("Rehacer"))
+                .add_enabled(!self.undone.is_empty(), Button::new("Redo"))
                 .clicked()
                 && let Some(l) = self.undone.pop()
             {
                 self.lines.push(l)
             }
             if ui
-                .add_enabled(!self.lines.is_empty(), Button::new("Insertar dibujo"))
+                .add_enabled(!self.lines.is_empty(), Button::new("Insert Drawing"))
                 .clicked()
             {
                 image = self.png(size)

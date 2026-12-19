@@ -4,18 +4,18 @@ fn cell_id(uid: &str, cell: Cell) -> Id {
     Id::new(("cell", uid, cell))
 }
 const MENU: &[(&str, &str)] = &[
-    ("Añadir fila debajo", "row"),
-    ("Añadir columna a la derecha", "col"),
-    ("Mover fila arriba", "up"),
-    ("Mover fila abajo", "down"),
-    ("Mover columna a la izquierda", "left"),
-    ("Mover columna a la derecha", "right"),
-    ("Alternar cabecera", "header"),
-    ("Ordenar de A a Z", "asc"),
-    ("Ordenar de Z a A", "desc"),
-    ("Eliminar fila", "delrow"),
-    ("Eliminar columna", "delcol"),
-    ("Eliminar tabla", "remove"),
+    ("Add Row Below", "row"),
+    ("Add Column Right", "col"),
+    ("Move Row Up", "up"),
+    ("Move Row Down", "down"),
+    ("Move Column Left", "left"),
+    ("Move Column Right", "right"),
+    ("Toggle Header", "header"),
+    ("Sort A to Z", "asc"),
+    ("Sort Z to A", "desc"),
+    ("Delete Row", "delrow"),
+    ("Delete Column", "delcol"),
+    ("Delete Table", "remove"),
 ];
 pub fn apply(doc: &mut Doc, (t, r, c): Cell, key: &str) -> Option<Cell> {
     let table = doc.tables.get_mut(t)?;

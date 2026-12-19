@@ -169,7 +169,7 @@ impl App {
     pub fn import_legacy(&mut self, root: PathBuf) -> Result<(), String> {
         let raw = fs::read(root.join("notas.json")).map_err(|e| e.to_string())?;
         let data: Value = serde_json::from_slice(&raw).map_err(|e| e.to_string())?;
-        let rows = data["notes"].as_array().ok_or("Biblioteca inválida.")?;
+        let rows = data["notes"].as_array().ok_or("Invalid library.")?;
         let mut loader = Importer {
             assets: root.join("Adjuntos"),
             dest: self.dir.join("Adjuntos"),
@@ -182,17 +182,16 @@ impl App {
             .iter()
             .map(|n| n.id.clone())
             .collect::<HashSet<_>>();
-        let root = self
-            .db
-            .folders
-            .iter()
-            .find(|f| f.name == "Importadas" && f.parent.is_empty());
+        let root =
+            self.db.folders.iter().find(|f| {
+                matches!(f.name.as_str(), "Imported" | "Importadas") && f.parent.is_empty()
+            });
         let key = root.map(|f| f.id.clone()).unwrap_or_else(id);
         let mut folders = Vec::new();
         if root.is_none() {
             folders.push(Folder {
                 id: key.clone(),
-                name: "Importadas".into(),
+                name: "Imported".into(),
                 ..Default::default()
             })
         }
@@ -241,7 +240,7 @@ impl App {
                 false
             });
             if pending.len() == prev {
-                return Err("Hay una referencia circular entre carpetas.".into());
+                return Err("Circular folder reference.".into());
             }
         }
         for (i, f) in rules {
@@ -250,30 +249,30 @@ impl App {
                 let v = r["value"].as_str().unwrap_or_default();
                 terms.push(match r["type"].as_str().unwrap_or_default() {
                     "folder" => format!(
-                        "idcarpeta:{}",
-                        parents.get(v).map_or("ausente", String::as_str)
+                        "folder-id:{}",
+                        parents.get(v).map_or("missing", String::as_str)
                     ),
                     "text" => format!(
-                        "texto:{}",
+                        "text:{}",
                         url::form_urlencoded::byte_serialize(v.as_bytes()).collect::<String>()
                     ),
                     "tag" => format!("#{}", v.trim_start_matches('#')),
-                    "modified" => format!("días:{v}"),
-                    "created" => format!("creada:{v}"),
-                    "noTag" => "sin-etiqueta".into(),
-                    "pin" => "fijadas".into(),
-                    "locked" => "bloqueadas".into(),
-                    "tasks" => "tareas".into(),
-                    "pending" => "pendientes".into(),
-                    "files" => "adjuntos".into(),
-                    "images" => "imágenes".into(),
-                    "links" => "enlaces".into(),
+                    "modified" => format!("days:{v}"),
+                    "created" => format!("created:{v}"),
+                    "noTag" => "untagged".into(),
+                    "pin" => "pinned".into(),
+                    "locked" => "locked".into(),
+                    "tasks" => "tasks".into(),
+                    "pending" => "pending".into(),
+                    "files" => "attachments".into(),
+                    "images" => "images".into(),
+                    "links" => "links".into(),
                     t @ ("audio" | "pdf") => t.into(),
-                    _ => return Err("Filtro desconocido en una carpeta inteligente.".into()),
+                    _ => return Err("Unknown smart folder filter.".into()),
                 });
             }
             if terms.is_empty() {
-                return Err("Carpeta inteligente sin filtros.".into());
+                return Err("Smart folder has no filters.".into());
             }
             folders[i].rule = terms.join(if f["any"] == true { " | " } else { " " });
         }
@@ -318,7 +317,7 @@ impl App {
             notes.push(note);
         }
         if notes.is_empty() && folders.len() <= usize::from(root.is_none()) {
-            return Err("No se encontraron notas nuevas para importar.".into());
+            return Err("No new notes to import.".into());
         }
         let count = notes.len();
         let selected = notes.iter().find(|n| !n.deleted).map_or_else(
@@ -333,7 +332,7 @@ impl App {
         self.change();
         self.filter(selected);
         self.say(format!(
-            "{count} notas importadas · {} adjuntos omitidos",
+            "Notes imported: {count} · Attachments skipped: {}",
             loader.missing.len()
         ));
         Ok(())

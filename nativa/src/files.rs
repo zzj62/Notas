@@ -43,18 +43,18 @@ pub struct Files {
 fn error(e: std::io::Error) -> String {
     use std::io::ErrorKind::*;
     match e.kind() {
-        NotFound => "El archivo ya no está en esta ubicación.".into(),
-        PermissionDenied => "No tienes permiso para acceder a este archivo.".into(),
+        NotFound => "The file is no longer at this location.".into(),
+        PermissionDenied => "You do not have permission to access this file.".into(),
         _ => e.to_string(),
     }
 }
 fn read(path: &Path) -> Result<Vec<u8>> {
     let meta = fs::metadata(path).map_err(error)?;
     if !meta.is_file() {
-        return Err("Selecciona un archivo, no una carpeta.".into());
+        return Err("Select a file instead of a folder.".into());
     }
     if meta.len() > MAX {
-        return Err("Supera el límite de 64 MB por archivo.".into());
+        return Err("The file exceeds the 64 MB limit.".into());
     }
     let mut bytes = Vec::with_capacity(meta.len() as usize);
     fs::File::open(path)
@@ -63,7 +63,7 @@ fn read(path: &Path) -> Result<Vec<u8>> {
         .read_to_end(&mut bytes)
         .map_err(error)?;
     if bytes.len() as u64 > MAX {
-        return Err("El archivo ha crecido durante la lectura.".into());
+        return Err("The file grew while it was being read.".into());
     }
     Ok(bytes)
 }
@@ -206,7 +206,7 @@ fn endings(text: &str) -> &'static str {
     let cr = text.matches('\r').count() > pairs;
     let lf = text.matches('\n').count() > pairs;
     if (pairs > 0) as u8 + cr as u8 + lf as u8 > 1 {
-        "Mixto"
+        "Mixed"
     } else if lf {
         "LF"
     } else if cr {
@@ -234,7 +234,7 @@ fn encode(s: &str, codec: &str, eol: &str) -> Result<Vec<u8>> {
             let (encoded, _, errors) = WINDOWS_1252.encode(&text);
             if errors {
                 return Err(
-                    "Hay caracteres que no caben en Windows-1252. Usa Guardar como UTF-8.".into(),
+                    "Some characters cannot be saved in Windows-1252. Use Save As to save in UTF-8.".into(),
                 );
             }
             result.extend_from_slice(&encoded);
@@ -257,7 +257,7 @@ fn encode(s: &str, codec: &str, eol: &str) -> Result<Vec<u8>> {
         }
     }
     if result.len() > TEXT_MAX {
-        return Err("El texto supera el límite de edición de 8 MB.".into());
+        return Err("Text exceeds the 8 MB editing limit.".into());
     }
     Ok(result)
 }
@@ -265,7 +265,7 @@ fn wide(p: &Path) -> Vec<u16> {
     p.as_os_str().encode_wide().chain([0]).collect()
 }
 fn write(path: &Path, bytes: &[u8], expected: Option<[u8; 32]>) -> Result<()> {
-    let parent = path.parent().ok_or("Ruta no válida.")?;
+    let parent = path.parent().ok_or("Invalid path.")?;
     let mut tmp = tempfile::NamedTempFile::new_in(parent).map_err(error)?;
     tmp.write_all(bytes).map_err(error)?;
     tmp.as_file().sync_all().map_err(error)?;
@@ -275,13 +275,11 @@ fn write(path: &Path, bytes: &[u8], expected: Option<[u8; 32]>) -> Result<()> {
             .permissions()
             .readonly()
         {
-            return Err("Archivo de solo lectura. Usa Guardar como.".into());
+            return Err("This file is read-only. Use Save As.".into());
         }
         let actual: [u8; 32] = Sha256::digest(read(path)?).into();
         if actual != old {
-            return Err(
-                "El archivo cambió fuera de Notas. Guarda una copia o vuelve a cargarlo.".into(),
-            );
+            return Err("The file changed outside Notas. Save a copy or reload it.".into());
         }
         let temp = tmp.into_temp_path();
         // Keep Windows ACLs and alternate streams when updating an existing file.
@@ -321,9 +319,9 @@ impl Files {
         let full = if path.try_exists().map_err(error)? {
             fs::canonicalize(path).map_err(error)?
         } else {
-            fs::canonicalize(path.parent().ok_or("Ruta no válida.")?)
+            fs::canonicalize(path.parent().ok_or("Invalid path.")?)
                 .map_err(error)?
-                .join(path.file_name().ok_or("Falta el nombre.")?)
+                .join(path.file_name().ok_or("Enter a file name.")?)
         };
         if full.starts_with(&self.private)
             || self
@@ -334,7 +332,7 @@ impl Files {
                 .file_name()
                 .is_none_or(|n| n.to_string_lossy().contains(':'))
         {
-            return Err("Esta ubicación está reservada. Elige otro archivo.".into());
+            return Err("This location is reserved. Choose another file.".into());
         }
         Ok(full)
     }
@@ -383,7 +381,7 @@ impl Files {
                 + bytes.len()
                 > 128 * 1024 * 1024
             {
-                return Err("Cierra alguna vista previa antes de abrir más archivos.".into());
+                return Err("Close a preview before opening more files.".into());
             }
             data["large"] = json!(bytes.len() > TEXT_MAX);
             previews.insert(token.clone(), (kind.to_string(), Arc::new(bytes)));
@@ -397,15 +395,14 @@ impl Files {
             .extension()
             .is_none_or(|x| !x.eq_ignore_ascii_case("html") && !x.eq_ignore_ascii_case("htm"))
         {
-            return Err("Usa la extensión .html".into());
+            return Err("Use the .html extension.".into());
         }
         if self.sources.values().any(|s| s.path == path) {
-            return Err("El destino ya está abierto.".into());
+            return Err("The destination is already open.".into());
         }
         let old = if path.try_exists().map_err(error)? {
             let original = read(&path)?;
-            std::str::from_utf8(&original)
-                .map_err(|_| "No se puede reemplazar un archivo binario.")?;
+            std::str::from_utf8(&original).map_err(|_| "Cannot overwrite a binary file.")?;
             Some(Sha256::digest(original).into())
         } else {
             None
@@ -422,14 +419,14 @@ impl Files {
         let src = self.sources.get(token);
         let path = match target.as_ref() {
             Some(p) => self.check(p)?,
-            None => src.ok_or("Usa Guardar como.")?.path.clone(),
+            None => src.ok_or("Use Save As.")?.path.clone(),
         };
         if self
             .sources
             .iter()
             .any(|(id, s)| id != token && s.path == path)
         {
-            return Err("El destino ya está abierto en otra pestaña.".into());
+            return Err("The destination is already open in another tab.".into());
         }
         let encoding = if utf8 {
             "UTF-8"
@@ -437,13 +434,11 @@ impl Files {
             src.map_or("UTF-8", |s| &s.encoding)
         };
         if encoding.is_empty() {
-            return Err("Este formato no es texto.".into());
+            return Err("This is not a text format.".into());
         }
         let eol = src.map_or("CRLF", |s| &s.endings);
-        if eol == "Mixto" && target.is_none() {
-            return Err(
-                "Hay saltos de línea mixtos. Usa Guardar como para normalizarlos a CRLF.".into(),
-            );
+        if eol == "Mixed" && target.is_none() {
+            return Err("Mixed line endings. Use Save As to convert them to CRLF.".into());
         }
         let bytes = encode(text, encoding, eol)?;
         let expected = if let Some(source) = src.filter(|s| s.path == path) {
@@ -456,21 +451,21 @@ impl Files {
                 .to_string_lossy()
                 .to_lowercase();
             if decode(&original, &ext).is_none() {
-                return Err("No se puede reemplazar un archivo binario con texto.".into());
+                return Err("Cannot overwrite a binary file with text.".into());
             }
             Some(Sha256::digest(original).into())
         } else {
             None
         };
         write(&path, &bytes, expected)?;
-        let result = json!({"event":"written","id":token,"path":display(&path),"name":path.file_name().unwrap().to_string_lossy(),"encoding":encoding,"eol":if eol=="Mixto"{"CRLF"}else{eol},"size":bytes.len()});
+        let result = json!({"event":"written","id":token,"path":display(&path),"name":path.file_name().unwrap().to_string_lossy(),"encoding":encoding,"eol":if eol=="Mixed"{"CRLF"}else{eol},"size":bytes.len()});
         self.sources.insert(
             token.into(),
             Source {
                 path,
                 hash: Sha256::digest(&bytes).into(),
                 encoding: encoding.into(),
-                endings: if eol == "Mixto" {
+                endings: if eol == "Mixed" {
                     "CRLF".into()
                 } else {
                     eol.into()

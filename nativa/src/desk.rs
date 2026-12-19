@@ -26,7 +26,7 @@ impl App {
     pub fn reload(&mut self) {
         let t = &self.tabs[self.tab];
         if t.dirty || t.path.is_empty() {
-            self.say("Guarda el archivo antes de volver a cargarlo.");
+            self.say("Save the file before reloading it.");
             return;
         }
         let mut events = vec![];
@@ -115,7 +115,7 @@ impl App {
             t.encoding = field(&v, "encoding");
             t.eol = field(&v, "eol");
             t.readonly = false;
-            self.say("Guardado");
+            self.say("Saved");
             true
         } else {
             self.say(field(&v, "message"));
@@ -166,7 +166,7 @@ impl App {
                 if !player.controls(ui) {
                     self.player = None
                 }
-            } else if ui.button("Reproducir").clicked() {
+            } else if ui.button("Play").clicked() {
                 match windows_io::Player::start(self.hwnd, key, b, ext) {
                     Ok(p) => self.player = Some(p),
                     Err(e) => self.say(e),
@@ -182,11 +182,11 @@ impl App {
             page = *i;
             if pdf {
                 ui.horizontal(|ui| {
-                    if ui.button("Anterior").clicked() {
+                    if ui.button("Previous").clicked() {
                         page = page.saturating_sub(1)
                     }
                     ui.label(format!("{} / {}", i + 1, count));
-                    if ui.button("Siguiente").clicked() && page + 1 < *count {
+                    if ui.button("Next").clicked() && page + 1 < *count {
                         page += 1
                     }
                 });
@@ -224,7 +224,7 @@ impl App {
                         ui.heading(&self.tabs[self.tab].name);
                     }
                     ui.label(format!(
-                        "{} KB · Vista previa no disponible para este formato.",
+                        "{} KB · Preview unavailable for this format.",
                         b.len() / 1024
                     ));
                 });
@@ -288,7 +288,7 @@ impl App {
             ui.painter(),
             left + 44.,
             top + 27.,
-            "Notas",
+            "Notes",
             14.,
             false,
             p.text,
@@ -307,16 +307,16 @@ impl App {
             (
                 left + 103.,
                 vec![
-                    ("plus", "Nuevo", "new"),
-                    ("folder", "Abrir", "open"),
-                    ("save", "Guardar", "save"),
+                    ("plus", "New", "new"),
+                    ("folder", "Open", "open"),
+                    ("save", "Save", "save"),
                 ],
             ),
             (
                 w - 94.,
                 vec![
-                    ("search", "Buscar", "search"),
-                    ("more", "Opciones", "filemenu"),
+                    ("search", "Search", "search"),
+                    ("more", "Options", "filemenu"),
                 ],
             ),
         ] {
@@ -366,7 +366,7 @@ impl App {
                 ui.painter(),
                 w - 178.,
                 top + 27.,
-                "Crear nota",
+                "Create Note",
                 14.,
                 false,
                 p.text,
@@ -374,7 +374,7 @@ impl App {
         }
         if ui
             .interact(convert, Id::new("convert"), Sense::click())
-            .on_hover_text("Crear nota")
+            .on_hover_text("Create Note")
             .clicked()
         {
             self.action = "convert".into()
@@ -501,9 +501,9 @@ impl App {
                             TextEdit::singleline(&mut self.find)
                                 .desired_width(155.)
                                 .hint_text(if self.find_mode == 3 {
-                                    "Línea"
+                                    "Line"
                                 } else {
-                                    "Buscar"
+                                    "Search"
                                 }),
                         );
                         if self.search_focus {
@@ -511,11 +511,11 @@ impl App {
                             self.search_focus = false
                         }
                         let prev = self.find_mode != 3
-                            && (ui.button("↑").on_hover_text("Anterior").clicked()
+                            && (ui.button("↑").on_hover_text("Previous").clicked()
                                 || ui.input(|i| i.modifiers.shift && i.key_pressed(Key::F3)));
                         if prev
                             || ui
-                                .button(if self.find_mode == 3 { "Ir" } else { "↓" })
+                                .button(if self.find_mode == 3 { "Go" } else { "↓" })
                                 .clicked()
                             || ui.input(|i| i.key_pressed(Key::F3))
                             || f.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter))
@@ -547,7 +547,7 @@ impl App {
                                 let a = s[..k].chars().count();
                                 select_range(ui.ctx(), id, [a, a + len]);
                             } else {
-                                self.msg = "No se ha encontrado".into();
+                                self.msg = "No matches found".into();
                                 self.toast = Some(Instant::now())
                             }
                         }
@@ -555,9 +555,9 @@ impl App {
                             ui.add(
                                 TextEdit::singleline(&mut self.replace)
                                     .desired_width(140.)
-                                    .hint_text("Reemplazar por"),
+                                    .hint_text("Replace with"),
                             );
-                            if ui.button("Reemplazar").clicked() && !self.find.is_empty() {
+                            if ui.button("Replace").clicked() && !self.find.is_empty() {
                                 let a = panels::byte(&t.text, t.pos[0]);
                                 let b = panels::byte(&t.text, t.pos[1]);
                                 if t.text.get(a..b) == Some(self.find.as_str())
@@ -572,7 +572,7 @@ impl App {
                                     );
                                 }
                             }
-                            if ui.button("Todos").clicked() && !self.find.is_empty() {
+                            if ui.button("All").clicked() && !self.find.is_empty() {
                                 let count = t.text.matches(&self.find).count();
                                 if t.text
                                     .len()
@@ -583,7 +583,7 @@ impl App {
                                     t.text = t.text.replace(&self.find, &self.replace);
                                     t.dirty = true
                                 } else {
-                                    self.msg = "El resultado superaría 8 MB.".into();
+                                    self.msg = "The result would exceed 8 MB.".into();
                                     self.toast = Some(Instant::now())
                                 }
                             }
@@ -598,7 +598,7 @@ impl App {
                     pos2(w - 15., h - 16.),
                     Align2::RIGHT_CENTER,
                     format!(
-                        "{}     {}      Lín. {}    Col. {}    {} %",
+                        "{}     {}      Ln {}    Col {}    {}%",
                         t.encoding,
                         t.eol,
                         prefix.matches('\n').count() + 1,

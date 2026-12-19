@@ -52,13 +52,10 @@ impl App {
         if let Some(url) = web(q) {
             return vec![
                 (
-                    format!("Insertar enlace · {}", url.host_str().unwrap_or_default()),
+                    format!("Insert Link · {}", url.host_str().unwrap_or_default()),
                     Destination::Web(url.clone()),
                 ),
-                (
-                    "Crear tarjeta con vista previa".into(),
-                    Destination::Card(url),
-                ),
+                ("Create Preview Card".into(), Destination::Card(url)),
             ];
         }
         let needle = q.to_lowercase();
@@ -79,7 +76,7 @@ impl App {
                     .folders
                     .iter()
                     .find(|f| f.id == n.folder)
-                    .map_or("Notas", |f| &f.name);
+                    .map_or("Notes", |f| f.display_name());
                 (
                     format!("{}  ·  {}", n.title(), folder),
                     Destination::Note(i),
@@ -209,7 +206,7 @@ impl App {
                     ui.painter(),
                     title.left(),
                     title.center().y,
-                    "Añadir enlace",
+                    "Add Link",
                     16.,
                     true,
                     ink,
@@ -236,7 +233,7 @@ impl App {
                                 .margin(0)
                                 .font(font(14., false))
                                 .text_color(ink)
-                                .hint_text("Buscar nota o pegar una URL")
+                                .hint_text("Search notes or paste a URL")
                                 .desired_width(width - 22.),
                         )
                     })
@@ -270,7 +267,7 @@ impl App {
                 area.show(ui, |ui| {
                     if options.is_empty() {
                         ui.label(
-                            RichText::new("Sin coincidencias")
+                            RichText::new("No matches")
                                 .font(font(14., false))
                                 .color(ink),
                         );
@@ -313,12 +310,11 @@ impl App {
                 });
                 ui.add_space(16.);
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    let b =
-                        Button::new(RichText::new("Cancelar").font(font(14., false)).color(ink))
-                            .fill(Color32::from_rgba_unmultiplied(128, 128, 128, 32))
-                            .stroke(Stroke::NONE)
-                            .corner_radius(8.)
-                            .min_size(vec2(78., 31.));
+                    let b = Button::new(RichText::new("Cancel").font(font(14., false)).color(ink))
+                        .fill(Color32::from_rgba_unmultiplied(128, 128, 128, 32))
+                        .stroke(Stroke::NONE)
+                        .corner_radius(8.)
+                        .min_size(vec2(78., 31.));
                     cancel = ui.add(b).clicked();
                 });
                 let rect = ui.min_rect().expand2(vec2(21., 19.));

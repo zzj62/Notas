@@ -1,1 +1,47 @@
-[["1", "Kioto en primavera", "<h2>D\u00eda 1 \u00b7 Higashiyama</h2><ul><li>Salir temprano hacia <b>Kiyomizu-dera</b> antes de que lleguen los grupos.</li><li>Bajar por las calles de Ninenzaka y Sannenzaka.</li><li>Parar a tomar un t\u00e9 junto a la pagoda de Yasaka.</li></ul><h2>D\u00eda 2 \u00b7 El camino del fil\u00f3sofo</h2><div>Empezar en el Pabell\u00f3n de Plata y seguir el canal hacia el sur. Reservar la tarde para recorrer las librer\u00edas de <mark>Ichij\u014dji</mark> y cenar ramen.</div><h2>Antes de salir</h2><div><input type=\"checkbox\" checked>Reservar el alojamiento en Gion</div><div><input type=\"checkbox\">Descargar el mapa sin conexi\u00f3n</div><div><input type=\"checkbox\">Cargar la c\u00e1mara y llevar un carrete extra</div><h2>Para fotografiar</h2><ul><li>Las primeras luces en el r\u00edo Kamo.</li><li>Farolillos de papel en los callejones de Pontoch\u014d.</li><li>P\u00e9talos sobre el agua del canal.</li></ul>"], ["0", "Lista de la compra", "Pan de masa madre, caf\u00e9, mandarinas y aceite de oliva."], ["2", "Estudio en casa", "Buscar una l\u00e1mpara de lectura y medir la pared junto a la ventana."], ["1", "Fin de semana en Lisboa", "Paseo por Alfama, mirador de Santa Luzia y una tarde en Bel\u00e9m."], ["5", "Libros pendientes", "Las ciudades invisibles \u00b7 Italo Calvino"], ["4", "Focaccia de romero", "500 g de harina, 400 ml de agua, 10 g de sal y levadura."], ["3", "Ideas para el domingo", "Mercado de flores y desayuno en la terraza."], ["2", "\u00c1lbum de fotos", "Seleccionar las fotos del verano para imprimir en papel mate."], ["6", "Conciertos de oto\u00f1o", "Revisar el programa del auditorio."]]
+[
+  [
+    "1",
+    "Kyoto in spring",
+    "<h2>Day 1 · Higashiyama</h2><ul><li>Head to <b>Kiyomizu-dera</b> before the crowds arrive.</li><li>Walk down Ninenzaka and Sannenzaka.</li><li>Stop for tea near Yasaka Pagoda.</li></ul><h2>Day 2 · The Philosopher’s Path</h2><div>Start at the Silver Pavilion and follow the canal south. Spend the afternoon browsing bookshops in <mark>Ichijōji</mark> and stop for ramen.</div><h2>Before leaving</h2><div><input type=\"checkbox\" checked>Book a room in Gion</div><div><input type=\"checkbox\">Download the offline map</div><div><input type=\"checkbox\">Charge the camera and pack an extra roll of film</div><h2>Photo ideas</h2><ul><li>First light on the Kamo River.</li><li>Paper lanterns along the alleys of Pontochō.</li><li>Petals floating on the canal.</li></ul>"
+  ],
+  [
+    "0",
+    "Shopping list",
+    "Sourdough, coffee, mandarins and olive oil."
+  ],
+  [
+    "2",
+    "Home studio",
+    "Find a reading lamp and measure the wall."
+  ],
+  [
+    "1",
+    "Weekend in Lisbon",
+    "Walk through Alfama, visit the Santa Luzia lookout and have dinner by the river."
+  ],
+  [
+    "5",
+    "Reading list",
+    "Invisible Cities · Italo Calvino"
+  ],
+  [
+    "4",
+    "Rosemary focaccia",
+    "500 g flour, 400 ml water, olive oil and fresh rosemary."
+  ],
+  [
+    "3",
+    "Sunday ideas",
+    "Flower market and breakfast on the terrace."
+  ],
+  [
+    "2",
+    "Photo album",
+    "Choose summer photos to print and frame."
+  ],
+  [
+    "6",
+    "Autumn concerts",
+    "Check the concert hall schedule."
+  ]
+]

@@ -1,7 +1,7 @@
 use super::*;
 use actions::mci;
 
-const UNAVAILABLE: &str = "No hay un micrófono disponible o Windows ha denegado el acceso.";
+const UNAVAILABLE: &str = "No microphone is available or Windows denied access.";
 #[derive(Default)]
 pub struct Recorder {
     pub active: bool,
@@ -74,11 +74,11 @@ impl Recorder {
     }
     fn finish(&mut self) -> Result<Vec<u8>, String> {
         if self.simulated || !self.active {
-            return Err("No se recibió audio.".into());
+            return Err("No audio was received.".into());
         }
         if !self.stopped {
             if !mci("stop notasrec") {
-                return Err("No se pudo detener la grabación.".into());
+                return Err("Could not stop recording.".into());
             }
             self.elapsed = self.duration(Instant::now());
             self.started = None;
@@ -87,14 +87,14 @@ impl Recorder {
         let tmp = tempfile::tempdir().map_err(|e| e.to_string())?;
         let path = tmp.path().join("audio.wav");
         if !mci(&format!("save notasrec \"{}\" wait", path.display())) {
-            return Err("No se pudo guardar el audio. Vuelve a pulsar Insertar.".into());
+            return Err("Could not save the audio. Click Insert again.".into());
         }
         let size = fs::metadata(&path).map_err(|e| e.to_string())?.len();
         if size <= 44 {
-            return Err("No se recibió audio.".into());
+            return Err("No audio was received.".into());
         }
         if size > 64 * 1024 * 1024 {
-            return Err("La grabación supera el límite de 64 MB.".into());
+            return Err("The recording exceeds 64 MB.".into());
         }
         fs::read(path).map_err(|e| e.to_string())
     }
@@ -192,7 +192,7 @@ impl App {
                 p.text(
                     rect.min + vec2(22., 30.),
                     Align2::LEFT_CENTER,
-                    "Grabación de audio",
+                    "Audio Recording",
                     font(16., true),
                     ink,
                 );
@@ -206,11 +206,11 @@ impl App {
                 let status = if !active {
                     UNAVAILABLE
                 } else if self.voice.stopped {
-                    "Grabación detenida"
+                    "Recording stopped"
                 } else if running {
-                    "Grabando"
+                    "Recording"
                 } else {
-                    "En pausa"
+                    "Paused"
                 };
                 let mut job =
                     text::LayoutJob::simple(status.into(), font(14., false), ink, width - 66.);
@@ -225,13 +225,13 @@ impl App {
                 p.galley(pos2(center + 8.5, y - gal.size().y / 2. - 2.), gal, ink);
                 let mut right = rect.right() - 22.;
                 let middle = if running || !active {
-                    "Pausar"
+                    "Pause"
                 } else {
-                    "Continuar"
+                    "Resume"
                 };
                 let squeeze = ((width - 58.) / 245.).min(1.);
-                let widths = [77., if middle == "Pausar" { 64. } else { 85. }, 71.];
-                let names = ["Cancelar", middle, "Insertar"];
+                let widths = [77., if middle == "Pause" { 64. } else { 85. }, 71.];
+                let names = ["Cancel", middle, "Insert"];
                 let mut boxes = [Rect::NOTHING; 3];
                 for i in (0..3).rev() {
                     let w = widths[i] * squeeze;
@@ -321,13 +321,13 @@ impl App {
         match choice {
             Some(1) => {
                 if !self.voice.toggle(now) {
-                    self.say("No se pudo cambiar el estado de la grabación.")
+                    self.say("Could not change the recording state.")
                 }
             }
             Some(0) | Some(2) => {
                 if choice == Some(2) && !self.voice.simulated {
                     let name = chrono::Local::now()
-                        .format("Grabación %Y-%m-%d %H-%M-%S.wav")
+                        .format("Recording %Y-%m-%d %H-%M-%S.wav")
                         .to_string();
                     match self.voice.finish() {
                         Ok(b) => self.start_job(ctx, move || {

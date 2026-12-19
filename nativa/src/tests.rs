@@ -228,14 +228,14 @@ fn locked_preview_does_not_change_storage() {
             .unwrap()
             .doc
             .text
-            .starts_with("Kioto")
+            .starts_with("Kyoto")
     );
     assert!(app.db.notes[0].vault.is_some());
     for f in ["biblioteca.json", "anterior.json"] {
         assert!(
             !fs::read_to_string(dir.path().join(f))
                 .unwrap()
-                .contains("Kioto")
+                .contains("Kyoto")
         )
     }
 }
@@ -306,20 +306,20 @@ fn edit_inline_table() {
     a.db.notes[0].doc = Doc::html("<h1>Plan de viaje</h1><h2>Kioto</h2>Reservas de primavera");
     a.cursor = [25, 25];
     a.act("table", &ctx);
-    a.db.notes[0].doc.text.push_str("\nItinerario de la tarde");
+    a.db.notes[0].doc.text.push_str("\nAfternoon itinerary");
     frame(&mut a, &ctx, vec![]);
     frame(&mut a, &ctx, vec![]);
     click(&mut a, &ctx, 560., 220.);
-    frame(&mut a, &ctx, vec![Event::Text("Lugar".into())]);
-    assert_eq!(a.db.notes[0].doc.tables[0][0][0], "Lugar");
-    assert!(a.db.notes[0].doc.text.ends_with("tarde"));
+    frame(&mut a, &ctx, vec![Event::Text("Place".into())]);
+    assert_eq!(a.db.notes[0].doc.tables[0][0][0], "Place");
+    assert!(a.db.notes[0].doc.text.ends_with("Afternoon itinerary"));
     let d = &mut a.db.notes[0].doc;
     table::apply(d, (0, 0, 0), "header");
     table::apply(d, (0, 0, 0), "row");
     d.tables[0][1][0] = "Zúrich".into();
     d.tables[0][2][0] = "Almería".into();
     table::apply(d, (0, 1, 0), "asc");
-    assert_eq!(d.tables[0][0][0], "Lugar");
+    assert_eq!(d.tables[0][0][0], "Place");
     assert_eq!(d.tables[0][1][0], "Almería");
 }
 #[test]
@@ -335,12 +335,16 @@ fn protected_old_snapshot() {
     a.submit("lock").unwrap();
     assert!(a.writer.is_none());
     for f in ["biblioteca.json", "anterior.json"] {
-        assert!(!fs::read_to_string(a.dir.join(f)).unwrap().contains("Kioto"))
+        assert!(!fs::read_to_string(a.dir.join(f)).unwrap().contains("Kyoto"))
     }
 }
 #[test]
 fn smart_filters_and_tags() {
     let mut db = Db::demo();
+    let folder = db.folders.iter_mut().find(|f| f.id == "Viajes").unwrap();
+    folder.name = "Viajes".into();
+    assert_eq!(folder.display_name(), "Travel");
+    assert_eq!(folder.name, "Viajes");
     db.notes[0].doc.text.push_str(" #viajes #Japón");
     assert!(!db.matches(&db.notes[0], "#viaje"));
     assert!(db.matches(&db.notes[0], "#viajes #japón"));
@@ -351,6 +355,14 @@ fn smart_filters_and_tags() {
     });
     assert!(db.matches(&db.notes[0], "f"));
     assert!(!db.matches(&db.notes[1], "f"));
+    for rule in [
+        "pending days:7 folder:Travel",
+        "pendientes días:7 carpeta:Viajes",
+    ] {
+        db.folders.last_mut().unwrap().rule = rule.into();
+        assert!(db.matches(&db.notes[0], "f"), "{rule}");
+        assert!(!db.matches(&db.notes[1], "f"), "{rule}");
+    }
 }
 #[test]
 fn typed_lists() {
@@ -680,7 +692,7 @@ fn voice_controls() {
 #[test]
 fn legacy_smart_and_deleted() {
     let tmp = tempfile::tempdir().unwrap();
-    let db = serde_json::json!({"folders":[{"id":"child","name":"Dentro","parent":"outer"},{"id":"outer","name":"Viajes"},{"id":"smart","name":"Buscar","smart":true,"rules":[{"type":"folder","value":"outer"},{"type":"text","value":"Café | té"},{"type":"created","value":"7"}]},{"id":"either","name":"O","smart":true,"any":true,"rules":[{"type":"tag","value":"otra"},{"type":"pin","value":""}]}],
+    let db = serde_json::json!({"folders":[{"id":"child","name":"Dentro","parent":"outer"},{"id":"outer","name":"Viajes"},{"id":"smart","name":"Search","smart":true,"rules":[{"type":"folder","value":"outer"},{"type":"text","value":"Café | té"},{"type":"created","value":"7"}]},{"id":"either","name":"O","smart":true,"any":true,"rules":[{"type":"tag","value":"otra"},{"type":"pin","value":""}]}],
  "notes":[{"id":"first","folder":"child","pin":true,"html":"Café | té"},{"id":"trash","deleted":true,"html":"Adiós"}]});
     fs::write(
         tmp.path().join("notas.json"),
@@ -692,7 +704,7 @@ fn legacy_smart_and_deleted() {
         ..Default::default()
     };
     a.import_legacy(tmp.path().into()).unwrap();
-    for name in ["Buscar", "O"] {
+    for name in ["Search", "O"] {
         let f = a.db.folders.iter().find(|f| f.name == name).unwrap();
         assert!(a.db.matches(&a.db.notes[0], &f.id), "{}", f.rule);
         assert!(!a.db.matches(&a.db.notes[1], &f.id));
@@ -1037,7 +1049,7 @@ fn link_cancel_and_internal() {
     assert!(a.dialog.is_empty());
     assert!(original == a.db.notes[0].doc);
     a.act("link", &c);
-    a.input = "compra".into();
+    a.input = "shopping".into();
     frame(&mut a, &c, vec![]);
     link_key(&mut a, &c, Key::Enter);
     assert!(

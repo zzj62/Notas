@@ -286,7 +286,7 @@ impl Parser {
                     self.doc.blocks.push((self.doc.text.len() - 1, key.clone()));
                     self.doc
                         .files
-                        .push((key.clone(), format!("Imagen pegada.{ext}")));
+                        .push((key.clone(), format!("Pasted Image.{ext}")));
                     if let Some(w) = image_width {
                         self.doc.widths.insert(key.clone(), w.clamp(1, 8192));
                     }

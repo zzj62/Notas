@@ -1,39 +1,39 @@
 # Notas
 
-Aplicación de escritorio para escribir, organizar notas y editar archivos de texto en Windows 10 y 11 de 64 bits. Está desarrollada en Rust con egui, DirectWrite y OpenGL. Funciona sin conexión y sin WebView2.
+A native notes app and text editor for Windows 10 and 11 (x64). Notas runs offline and uses Rust, egui, DirectWrite and OpenGL. It requires no WebView2 runtime.
 
-**[Descargar el instalador para Windows x64](https://github.com/zzj62/Notas/releases/latest)** · [Guía de uso](nativa/README.md) · [Historial de versiones](https://github.com/zzj62/Notas/releases)
+**[Download for Windows x64](https://github.com/zzj62/Notas/releases/latest)** · [User guide](nativa/README.md) · [Release history](https://github.com/zzj62/Notas/releases)
 
-![Notas en modo oscuro con una biblioteca de ejemplo y una lista de tareas](docs/notas.png)
+![Notas in dark mode showing a sample library and a checklist](docs/notas.png)
 
-## Instalación
+## Installation
 
-1. Descarga el archivo `Notas-Setup-0.1.1-x64.exe` de la página de versiones. El instalador no tiene firma digital. Puedes comparar el resultado de `Get-FileHash .\Notas-Setup-0.1.1-x64.exe` con el archivo `SHA256SUMS.txt` de la misma versión.
-2. Cierra Notas si ya está en ejecución. Instala la aplicación para tu cuenta de Windows.
-3. Abre **Notas** desde Inicio. También puedes usar **Abrir con** o **Enviar a** en el Explorador. El instalador conserva tus aplicaciones predeterminadas.
+1. Download `Notas-Setup-0.1.2-x64.exe` from Releases. The installer is unsigned. To check the download, run `Get-FileHash .\Notas-Setup-0.1.2-x64.exe` in PowerShell and compare the result with `SHA256SUMS.txt` from the same release.
+2. Close Notas and run the installer for your Windows account. You can install over a previous version.
+3. Launch **Notas** from Start or use **Open with** or **Send to** in File Explorer. Your default apps stay the same.
 
-La interfaz está en español. Los efectos de transparencia dependen de la configuración de Windows y del controlador gráfico.
+The app and installer are in English. The screenshot shows an earlier Spanish version. Windows controls the language of system dialogs. Transparency depends on your Windows settings and graphics driver.
 
-## Primeros pasos
+## Getting started
 
-| Atajo | Acción |
+| Shortcut | Action |
 | --- | --- |
-| Ctrl + N | Crear una nota o un archivo de texto |
-| Ctrl + O | Abrir archivos |
-| Ctrl + F | Buscar |
-| Ctrl + K | Insertar un enlace a una nota o una página web |
-| Ctrl + rueda | Ajustar el zoom |
-| Ctrl + Mayús + F | Alternar el modo de concentración |
+| Ctrl + N | Create a note or text document |
+| Ctrl + O | Open files |
+| Ctrl + F | Search |
+| Ctrl + K | Link to a note or website |
+| Ctrl + mouse wheel | Zoom in or out |
+| Ctrl + Shift + F | Toggle focus mode |
 
-Organiza la biblioteca con carpetas, etiquetas y filtros. Añade listas de tareas, tablas, imágenes, dibujos o grabaciones. Al abrir un archivo del disco, **Ctrl + S modifica el original**. La opción **Crear nota** genera una copia independiente.
+Organize notes with folders, tags and filters. Add checklists, tables, pictures, sketches and recordings. When editing a file from disk, **Ctrl + S writes to the original file**. Choose **Create Note** to make an independent copy in your library.
 
-## Datos locales
+## Local data
 
-Las notas normales se guardan en claro en `%LOCALAPPDATA%\NotasNativa`. Para hacer una copia de seguridad, cierra la aplicación y copia esa carpeta completa. La desinstalación conserva la biblioteca. Si usabas la edición anterior, puedes importar sus datos con **Importar notas anteriores**.
+Notas stores ordinary notes in plain text under `%LOCALAPPDATA%\NotasNativa`. Close the app and copy the entire folder to back up your library. Uninstalling leaves the library in place. Use **Import Previous Notes** to bring in notes from the earlier edition.
 
-## Compilación
+## Building from source
 
-Necesitas Rust estable para Windows x64 con el entorno MSVC, las herramientas de compilación de Visual Studio para C++ y el SDK de Windows. Desde la raíz del proyecto ejecuta en PowerShell
+Install stable Rust for Windows x64 (MSVC), Visual Studio C++ Build Tools and the Windows SDK. Run these commands in PowerShell from the repository root.
 
 ```powershell
 cargo test --manifest-path nativa/Cargo.toml --release --locked
@@ -41,14 +41,14 @@ cargo build --manifest-path nativa/Cargo.toml --release --locked
 .\nativa\target\release\Notas.exe
 ```
 
-Para generar el instalador con Inno Setup 6 y el archivo de comprobación SHA-256, ejecuta el siguiente comando. Ajusta la ruta al compilador si es necesario.
+To build the installer and SHA-256 checksum in `dist`, install Inno Setup 6 and adjust the compiler path as needed.
 
 ```powershell
 .\installer\build.ps1 -Compiler "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
 ```
 
-El resultado aparece en `dist`. El script alternativo `windows.ps1 -Build` instala directamente una compilación de desarrollo en el perfil actual. Para uso habitual se recomienda el instalador.
+For development, `.\windows.ps1 -Build` builds and registers Notas directly in the current Windows profile.
 
-## Licencias
+## Licensing
 
-El código propio se publica sin una licencia de uso adicional. Las dependencias mantienen sus licencias respectivas. Consulta los [avisos de terceros](THIRD-PARTY-NOTICES.txt) y la [licencia de epaint](nativa/vendor/epaint/LICENSE-MIT).
+The original code is published without a license. Dependencies retain their respective licenses. See the [third-party notices](THIRD-PARTY-NOTICES.txt) and the [epaint license](nativa/vendor/epaint/LICENSE-MIT).

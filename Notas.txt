@@ -1,15 +1,15 @@
-Notas para Windows
+Notas for Windows
 
-Ctrl + O      Abrir uno o varios archivos
-Ctrl + N      Nuevo texto si estás en Archivos, nueva nota en la biblioteca
-Ctrl + S      Guardar
-Ctrl + Mayús + S   Guardar como
-Ctrl + F      Buscar
-Ctrl + H      Buscar y reemplazar
-Ctrl + G      Ir a línea
-Ctrl + Tab    Cambiar de pestaña
-Ctrl + W      Cerrar pestaña
-Esc           Volver a las notas sin cerrar los archivos
+Ctrl + O           Open one or more files
+Ctrl + N           Create a document in Files or a note in the library
+Ctrl + S           Save
+Ctrl + Shift + S   Save As
+Ctrl + F           Find
+Ctrl + H           Find and replace
+Ctrl + G           Go to line
+Ctrl + Tab         Switch tabs
+Ctrl + W           Close tab
+Esc                Return to the library without closing files
 
-Crear nota guarda una copia independiente con el nombre del archivo.
-Los cambios en esa copia no modifican el original.
+Create Note saves a separate copy with the file name as its title.
+Editing that copy leaves the original file unchanged.

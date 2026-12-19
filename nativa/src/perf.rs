@@ -29,17 +29,17 @@ impl Run {
             let stats = |data: &mut Vec<f64>| {
                 data.sort_by(f64::total_cmp);
                 if data.is_empty() {
-                    return "sin datos".to_owned();
+                    return "no data".to_owned();
                 }
                 format!(
-                    "{} muestras, p50 {:.3} ms, p95 {:.3} ms",
+                    "{} samples, p50 {:.3} ms, p95 {:.3} ms",
                     data.len(),
                     data[data.len() / 2],
                     data[data.len() * 95 / 100]
                 )
             };
             let text = format!(
-                "{}\nInicio hasta primera actualización {:.1} ms\nIntervalo entre fotogramas durante scroll {}\nGPU GL_TIME_ELAPSED {}\n",
+                "{}\nStartup to first update {:.1} ms\nFrame intervals while scrolling {}\nGPU GL_TIME_ELAPSED {}\n",
                 gpu.2.clone(),
                 self.launch,
                 stats(&mut self.intervals),
@@ -127,7 +127,7 @@ impl Wheel {
             let _ = fs::write(
                 "rueda.txt",
                 format!(
-                    "{} eventos, {:.1} px, {} intervalos, mediana {:.2} ms, p95 {:.2} ms",
+                    "{} events, {:.1} px, {} intervals, median {:.2} ms, p95 {:.2} ms",
                     self.sent,
                     self.position,
                     gaps.len(),

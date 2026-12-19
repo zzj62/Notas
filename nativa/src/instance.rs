@@ -19,7 +19,7 @@ pub fn start(
     ctx: std::sync::Arc<std::sync::OnceLock<eframe::egui::Context>>,
 ) -> io::Result<Option<File>> {
     fs::create_dir_all(dir)?;
-    let queue = dir.join("Abrir");
+    let queue = dir.join("Open");
     fs::create_dir_all(&queue)?;
     let event_name = format!(
         "Local\\NotasNativa-{:x}\0",

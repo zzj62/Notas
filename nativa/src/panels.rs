@@ -36,7 +36,7 @@ fn tree(db: &Db, parent: &str, d: usize, out: &mut Vec<(String, String, usize)>)
         .iter()
         .filter(|f| f.parent == parent && f.rule.is_empty())
     {
-        out.push((f.id.clone(), f.name.clone(), d));
+        out.push((f.id.clone(), f.display_name().to_owned(), d));
         if !f.closed {
             tree(db, &f.id, d + 1, out)
         }
@@ -111,7 +111,7 @@ impl App {
             .button(
                 ui,
                 "side",
-                "Ocultar carpetas",
+                "Hide Folders",
                 pos2(27. + self.caption.width(), r.top() + 30.),
                 false,
             )
@@ -125,7 +125,7 @@ impl App {
         caption::control(fr);
         let files = ui
             .interact(fr, Id::new("files"), Sense::click())
-            .on_hover_text("Archivos · Ctrl + O");
+            .on_hover_text("Files · Ctrl + O");
         if files.hovered() {
             ui.painter().rect_filled(fr, 12., p.sel);
         }
@@ -145,7 +145,7 @@ impl App {
                 ui.painter(),
                 fr.left() + 25.,
                 r.top() + 30.,
-                "Archivos",
+                "Files",
                 13.,
                 false,
                 p.text,
@@ -159,7 +159,7 @@ impl App {
             .button(
                 ui,
                 "more",
-                "Organizar",
+                "Organize",
                 pos2(w - 26., r.bottom() - 24.),
                 false,
             )
@@ -168,18 +168,18 @@ impl App {
             self.action = "org".into()
         }
         let mut rows = vec![
-            ("".into(), "En mi PC".into(), 0),
-            ("*".into(), "Todas las notas".into(), 0),
+            ("".into(), "On My PC".into(), 0),
+            ("*".into(), "All Notes".into(), 0),
         ];
         tree(&self.db, "", 0, &mut rows);
-        rows.push(("!".into(), "Eliminadas".into(), 0));
-        rows.push(("".into(), "Inteligentes".into(), 0));
+        rows.push(("!".into(), "Recently Deleted".into(), 0));
+        rows.push(("".into(), "Smart Folders".into(), 0));
         for f in &self.db.folders {
             if !f.rule.is_empty() {
-                rows.push((f.id.clone(), f.name.clone(), 0))
+                rows.push((f.id.clone(), f.display_name().to_owned(), 0))
             }
         }
-        rows.push(("".into(), "Etiquetas".into(), 0));
+        rows.push(("".into(), "Tags".into(), 0));
         for tag in self.index.tags.keys() {
             rows.push((tag.clone(), tag.clone(), 0))
         }
@@ -191,8 +191,8 @@ impl App {
                 ui.spacing_mut().item_spacing.y = 0.;
                 ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
                     for (key, name, depth) in rows {
-                        if key.is_empty() && name != "En mi PC" {
-                            ui.add_space(if name == "Etiquetas" { 6. } else { 11. })
+                        if key.is_empty() && name != "On My PC" {
+                            ui.add_space(if name == "Tags" { 6. } else { 11. })
                         }
                         let (rect, _) =
                             ui.allocate_exact_size(vec2(ui.available_width(), 31.), Sense::hover());
@@ -202,26 +202,25 @@ impl App {
                         }
                         if key.is_empty() {
                             label(ui.painter(), 16., y, &name, 12., true, p.dim);
-                            if name == "Etiquetas" && self.index.tags.is_empty() {
+                            if name == "Tags" && self.index.tags.is_empty() {
                                 label(
                                     ui.painter(),
                                     16.,
                                     y + 24.,
-                                    "Escribe #etiqueta en una nota",
+                                    "Type #tag in a note",
                                     12.,
                                     false,
                                     p.dim,
                                 );
                                 ui.add_space(24.)
                             }
-                            if name != "En mi PC"
+                            if name != "On My PC"
                                 && self
                                     .icons
                                     .button(ui, "plus", &name, pos2(w - 27., y), false)
                                     .clicked()
                             {
-                                self.action =
-                                    if name == "Etiquetas" { "tag" } else { "smart" }.into()
+                                self.action = if name == "Tags" { "tag" } else { "smart" }.into()
                             }
                             continue;
                         }
@@ -392,7 +391,7 @@ impl App {
         let y = r.bottom() - 24.;
         self.icons
             .paint(ui.painter(), "plus", pos2(28., y), 16., p.text);
-        label(ui.painter(), 44., y, "Nueva carpeta", 14., false, p.text);
+        label(ui.painter(), 44., y, "New Folder", 14., false, p.text);
         if ui
             .interact(
                 Rect::from_min_max(pos2(8., y - 18.), r.max - vec2(46., 0.)),
@@ -411,13 +410,7 @@ impl App {
         if x < 5. {
             if self
                 .icons
-                .button(
-                    ui,
-                    "side",
-                    "Mostrar carpetas",
-                    pos2(a, r.top() + 30.),
-                    false,
-                )
+                .button(ui, "side", "Show Folders", pos2(a, r.top() + 30.), false)
                 .clicked()
             {
                 self.action = "side".into()
@@ -425,8 +418,8 @@ impl App {
             a += 34.;
         }
         for (k, l, on) in [
-            ("list", "Lista", !self.db.grid),
-            ("grid", "Galería", self.db.grid),
+            ("list", "List", !self.db.grid),
+            ("grid", "Gallery", self.db.grid),
         ] {
             if on && x < 5. && r.width() < self.caption.width() + 157. {
                 continue;
@@ -446,7 +439,7 @@ impl App {
             .button(
                 ui,
                 "trash",
-                "Eliminar o restaurar",
+                "Delete or Restore",
                 pos2(r.right() - 28., r.top() + 30.),
                 false,
             )
@@ -459,7 +452,7 @@ impl App {
             ui.painter().text(
                 r.center(),
                 Align2::CENTER_CENTER,
-                "Sin notas",
+                "No Notes",
                 font(20., false),
                 p.dim,
             );
@@ -590,11 +583,11 @@ impl App {
                             job.wrap.break_anywhere = true;
                             let title = ui.fonts(|f| f.layout_job(job));
                             painter.galley(pos2(x + 25., y - 10.), title, p.text);
-                            let stamp = dt.format(if days == 0 { "%H:%M" } else { "%-d/%-m/%y" });
+                            let stamp = dt.format(if days == 0 { "%H:%M" } else { "%-m/%-d/%y" });
                             let mut lines =
                                 n.doc.text.lines().skip(1).filter(|s| !s.trim().is_empty());
                             let preview = if n.vault.is_some() {
-                                "Protegida con contraseña".to_owned()
+                                "Password protected".to_owned()
                             } else if self.db.grid {
                                 lines
                                     .next()
@@ -682,16 +675,24 @@ impl App {
                 if self.frames == 1 {
                     n.doc
                         .text
-                        .push_str(&"\nTexto de prueba para desplazamiento".repeat(80));
+                        .push_str(&"\nSample text for scrolling".repeat(80));
                 }
                 area.vertical_scroll_offset(230.)
             } else {
                 area
             };
             let out = area.show(ui, |ui| {
- if let Some(t)=self.selected_at && ui.ctx().style().animation_time>0.{
- let u=(t.elapsed().as_secs_f32()/0.14).min(1.);if u<1.{let tail=(1.-u).powi(3);ui.set_opacity(1.-0.65*tail);ui.add_space((tail*6.).round());ui.ctx().request_repaint();}
- }
+                if let Some(t) = self.selected_at
+                    && ui.ctx().style().animation_time > 0.
+                {
+                    let u = (t.elapsed().as_secs_f32() / 0.14).min(1.);
+                    if u < 1. {
+                        let tail = (1. - u).powi(3);
+                        ui.set_opacity(1. - 0.65 * tail);
+                        ui.add_space((tail * 6.).round());
+                        ui.ctx().request_repaint();
+                    }
+                }
                 if locked {
                     ui.add_space((r.height() * 0.5 - 40.).max(66.));
                     ui.vertical_centered(|ui| {
@@ -700,7 +701,7 @@ impl App {
                             .paint(ui.painter(), "lock", rect.center(), 42., GOLD);
                         ui.add_space(9.);
                         ui.label(
-                            RichText::new("Nota bloqueada")
+                            RichText::new("Locked Note")
                                 .font(font(18., true))
                                 .color(p.text),
                         );
@@ -708,10 +709,8 @@ impl App {
                         if ui
                             .add_sized(
                                 [146., 32.],
-                                Button::new(
-                                    RichText::new("Desbloquear nota").font(font(14., false)),
-                                )
-                                .corner_radius(10.),
+                                Button::new(RichText::new("Unlock Note").font(font(14., false)))
+                                    .corner_radius(10.),
                             )
                             .clicked()
                         {
@@ -721,28 +720,12 @@ impl App {
                     return;
                 }
                 ui.add_space(62.);
-                ui.vertical_centered(|ui|{
-                    ui.label(RichText::new(                format!(
-                    "{} de {} de {} a las {}",
-                    dt.format("%-d"),
-                    [
-                        "enero",
-                        "febrero",
-                        "marzo",
-                        "abril",
-                        "mayo",
-                        "junio",
-                        "julio",
-                        "agosto",
-                        "septiembre",
-                        "octubre",
-                        "noviembre",
-                        "diciembre"
-                    ][dt.format("%m").to_string().parse::<usize>().unwrap() - 1],
-                    dt.format("%Y"),
-                    dt.format("%H:%M")
-                )
-).size(12.5).color(p.dim));
+                ui.vertical_centered(|ui| {
+                    ui.label(
+                        RichText::new(dt.format("%B %-d, %Y at %-I:%M %p").to_string())
+                            .size(12.5)
+                            .color(p.dim),
+                    );
                 });
                 Frame::NONE
                     .inner_margin(Margin::symmetric(27, 0))
@@ -796,18 +779,27 @@ impl App {
                         let mut lay = |ui: &Ui, s: &str, w: f32| {
                             self.rich.shape(ui, s, w, styles, p, self.zoom)
                         };
-                        let ed = text_geometry::editor(ui, TextEdit::multiline(&mut n.doc.text)
-                            .id(id)
-                            .frame(false)
-                            .margin(0)
-                            .desired_rows(1)
-                            .desired_width(f32::INFINITY)
-                            .interactive(!n.deleted)
-                            .layouter(&mut lay),!n.deleted,false);
-                        if n.doc.text.is_empty() && n.doc.blocks.is_empty(){
+                        let ed = text_geometry::editor(
+                            ui,
+                            TextEdit::multiline(&mut n.doc.text)
+                                .id(id)
+                                .frame(false)
+                                .margin(0)
+                                .desired_rows(1)
+                                .desired_width(f32::INFINITY)
+                                .interactive(!n.deleted)
+                                .layouter(&mut lay),
+                            !n.deleted,
+                            false,
+                        );
+                        if n.doc.text.is_empty() && n.doc.blocks.is_empty() {
                             ui.painter().with_clip_rect(ed.text_clip_rect).text(
-                                ed.galley_pos + vec2(2.,3.*self.zoom),
-                                Align2::LEFT_TOP,"Nueva nota",font(23.*self.zoom,true),p.dim);
+                                ed.galley_pos + vec2(2., 3. * self.zoom),
+                                Align2::LEFT_TOP,
+                                "New Note",
+                                font(23. * self.zoom, true),
+                                p.dim,
+                            );
                         }
                         self.rich.headings(ui, &ed, &n.doc.styles, p);
                         for (k, (y, h)) in &self.rich.positions {
@@ -826,15 +818,15 @@ impl App {
                             ed.response.context_menu(|ui| {
                                 ui.set_min_width(170.);
                                 for (label, k) in [
-                                    ("Deshacer", "undo"),
-                                    ("Rehacer", "redo"),
-                                    ("Cortar", "cut"),
-                                    ("Copiar", "copy"),
-                                    ("Pegar", "paste"),
-                                    ("Seleccionar todo", "selectall"),
-                                    ("Formato…", "Aa"),
-                                    ("Enlazar…", "link"),
-                                    ("Añadir tabla", "table"),
+                                    ("Undo", "undo"),
+                                    ("Redo", "redo"),
+                                    ("Cut", "cut"),
+                                    ("Copy", "copy"),
+                                    ("Paste", "paste"),
+                                    ("Select All", "selectall"),
+                                    ("Format…", "Aa"),
+                                    ("Add Link…", "link"),
+                                    ("Add Table", "table"),
                                 ] {
                                     if ui.selectable_label(false, label).clicked() {
                                         self.action = k.into();
@@ -898,9 +890,11 @@ impl App {
                                 }
                             }
                         }
-                        for ri in rich::visible_rows(&ed.galley,ui.clip_rect(),ed.galley_pos.y,32.) {
-                            let row=&ed.galley.rows[ri];
-                            let first=self.rich.row_chars[ri];
+                        for ri in
+                            rich::visible_rows(&ed.galley, ui.clip_rect(), ed.galley_pos.y, 32.)
+                        {
+                            let row = &ed.galley.rows[ri];
+                            let first = self.rich.row_chars[ri];
                             if row.rect.height() <= 0.
                                 || (ri > 0 && !ed.galley.rows[ri - 1].ends_with_newline)
                             {
@@ -934,10 +928,20 @@ impl App {
                             if !ui.is_rect_visible(hit) {
                                 continue;
                             }
-                            if self.cursor[0]==self.cursor[1] && (first..first+after_marker).contains(&self.cursor[0]) &&
- ed.response.has_focus() && ui.input(|i|i.pointer.primary_clicked() && i.pointer.interact_pos().is_some_and(|p|!hit.contains(p))) {
- self.cursor=[first+after_marker;2];select_range(ui.ctx(),id,self.cursor);ui.ctx().request_repaint();
- }
+                            if self.cursor[0] == self.cursor[1]
+                                && (first..first + after_marker).contains(&self.cursor[0])
+                                && ed.response.has_focus()
+                                && ui.input(|i| {
+                                    i.pointer.primary_clicked()
+                                        && i.pointer
+                                            .interact_pos()
+                                            .is_some_and(|p| !hit.contains(p))
+                                })
+                            {
+                                self.cursor = [first + after_marker; 2];
+                                select_range(ui.ctx(), id, self.cursor);
+                                ui.ctx().request_repaint();
+                            }
                             let task = id.with(("task", ri));
                             let mut checked = g.chr == '●';
                             let mut pressed = false;
@@ -1058,27 +1062,57 @@ impl App {
                                 }
                             }
                         }
-                        if !n.deleted{
- for (at,key) in &mut n.doc.blocks{
- let Some(&(offset,_))=self.rich.positions.get(key)else{continue};
- let c=ed.galley_pos+vec2(-10.,offset+18.);
- let hit=Rect::from_center_size(c,vec2(18.,30.));
- let drag=ui.interact(hit,id.with(("move",key.as_str())),Sense::drag()).on_hover_cursor(CursorIcon::Grab).on_hover_text("Arrastrar a otro párrafo");
- if ui.is_rect_visible(hit){
- for x in [-2.,2.]{for y in [-4.,0.,4.]{ui.painter().circle_filled(c+vec2(x,y),1.25,if drag.hovered(){GOLD}else{p.dim});}}
- }
- if (drag.dragged()||drag.drag_stopped()) && let Some(pt)=ui.input(|i|i.pointer.latest_pos()){
- let cursor=ed.galley.cursor_from_pos(pt-ed.galley_pos);
- let k=byte(&n.doc.text,cursor.ccursor.index);
- let end=n.doc.text[k..].find('\n').map_or(n.doc.text.len(),|i|k+i);
- let row=ed.galley.from_ccursor(eframe::egui::text::CCursor::new(n.doc.text[..end].chars().count())).rcursor.row;
- if let Some(r)=ed.galley.rows.get(row){
- let y=ed.galley_pos.y+r.rect.bottom();
- ui.ctx().debug_painter().hline(ed.galley_pos.x..=ui.max_rect().right(),y,(2.,GOLD));
- }
- if drag.drag_stopped(){*at=end;}
- }
- }}
+                        if !n.deleted {
+                            for (at, key) in &mut n.doc.blocks {
+                                let Some(&(offset, _)) = self.rich.positions.get(key) else {
+                                    continue;
+                                };
+                                let c = ed.galley_pos + vec2(-10., offset + 18.);
+                                let hit = Rect::from_center_size(c, vec2(18., 30.));
+                                let drag = ui
+                                    .interact(hit, id.with(("move", key.as_str())), Sense::drag())
+                                    .on_hover_cursor(CursorIcon::Grab)
+                                    .on_hover_text("Drag to another paragraph");
+                                if ui.is_rect_visible(hit) {
+                                    for x in [-2., 2.] {
+                                        for y in [-4., 0., 4.] {
+                                            ui.painter().circle_filled(
+                                                c + vec2(x, y),
+                                                1.25,
+                                                if drag.hovered() { GOLD } else { p.dim },
+                                            );
+                                        }
+                                    }
+                                }
+                                if (drag.dragged() || drag.drag_stopped())
+                                    && let Some(pt) = ui.input(|i| i.pointer.latest_pos())
+                                {
+                                    let cursor = ed.galley.cursor_from_pos(pt - ed.galley_pos);
+                                    let k = byte(&n.doc.text, cursor.ccursor.index);
+                                    let end = n.doc.text[k..]
+                                        .find('\n')
+                                        .map_or(n.doc.text.len(), |i| k + i);
+                                    let row = ed
+                                        .galley
+                                        .from_ccursor(eframe::egui::text::CCursor::new(
+                                            n.doc.text[..end].chars().count(),
+                                        ))
+                                        .rcursor
+                                        .row;
+                                    if let Some(r) = ed.galley.rows.get(row) {
+                                        let y = ed.galley_pos.y + r.rect.bottom();
+                                        ui.ctx().debug_painter().hline(
+                                            ed.galley_pos.x..=ui.max_rect().right(),
+                                            y,
+                                            (2., GOLD),
+                                        );
+                                    }
+                                    if drag.drag_stopped() {
+                                        *at = end;
+                                    }
+                                }
+                            }
+                        }
                         table::draw(ui, n, &mut self.rich, p, self.zoom, ed.galley_pos);
                         let mut removed_card = None;
                         for (key, url, title) in &n.doc.cards {
@@ -1128,11 +1162,11 @@ impl App {
                                     slot.ctx().open_url(OpenUrl::new_tab(url))
                                 }
                                 resp.context_menu(|ui| {
-                                    if ui.button("Copiar enlace").clicked() {
+                                    if ui.button("Copy Link").clicked() {
                                         ui.ctx().copy_text(url.clone());
                                         ui.close_menu()
                                     }
-                                    if !n.deleted && ui.button("Quitar tarjeta").clicked() {
+                                    if !n.deleted && ui.button("Remove Card").clicked() {
                                         removed_card = Some(key.clone());
                                         ui.close_menu()
                                     }
@@ -1151,23 +1185,49 @@ impl App {
                                 continue;
                             }
                             let ui = slot.as_mut().unwrap_or(ui);
-                            if let Some(ext)=windows_io::media(name){
-if self.player.as_ref().is_some_and(|p|p.inline && p.key==*key){
-let p=self.player.as_mut().unwrap();
-let top=ui.cursor().top();
-let keep=p.controls(ui);
-let video=ui.cursor().top()-top>68.;
-if !keep{self.player=None;}
-if video && keep && self.rich.video.as_ref()!=Some(key){self.rich.video=Some(key.clone());ui.ctx().request_repaint();}
-}else if windows_io::play_button(ui){
-match windows_io::Player::attachment(self.hwnd,key,self.dir.join("Adjuntos").join(key),ext){
-Ok(mut player)=>{player.inline=true;self.player=Some(player);ui.ctx().request_repaint();},
-Err(e)=>{self.msg=e;self.toast=Some(Instant::now())}
-}
-}
-}
-if self.rich.video.as_ref()==Some(key) && self.player.as_ref().is_none_or(|p|p.key!=*key){self.rich.video=None;ui.ctx().request_repaint();}
-if ui.clip_rect().is_positive()
+                            if let Some(ext) = windows_io::media(name) {
+                                if self
+                                    .player
+                                    .as_ref()
+                                    .is_some_and(|p| p.inline && p.key == *key)
+                                {
+                                    let p = self.player.as_mut().unwrap();
+                                    let top = ui.cursor().top();
+                                    let keep = p.controls(ui);
+                                    let video = ui.cursor().top() - top > 68.;
+                                    if !keep {
+                                        self.player = None;
+                                    }
+                                    if video && keep && self.rich.video.as_ref() != Some(key) {
+                                        self.rich.video = Some(key.clone());
+                                        ui.ctx().request_repaint();
+                                    }
+                                } else if windows_io::play_button(ui) {
+                                    match windows_io::Player::attachment(
+                                        self.hwnd,
+                                        key,
+                                        self.dir.join("Adjuntos").join(key),
+                                        ext,
+                                    ) {
+                                        Ok(mut player) => {
+                                            player.inline = true;
+                                            self.player = Some(player);
+                                            ui.ctx().request_repaint();
+                                        }
+                                        Err(e) => {
+                                            self.msg = e;
+                                            self.toast = Some(Instant::now())
+                                        }
+                                    }
+                                }
+                            }
+                            if self.rich.video.as_ref() == Some(key)
+                                && self.player.as_ref().is_none_or(|p| p.key != *key)
+                            {
+                                self.rich.video = None;
+                                ui.ctx().request_repaint();
+                            }
+                            if ui.clip_rect().is_positive()
                                 && matches!(
                                     name.rsplit('.')
                                         .next()
@@ -1177,8 +1237,8 @@ if ui.clip_rect().is_positive()
                                     "jpeg" | "jpg" | "png" | "webp" | "gif" | "pdf"
                                 )
                             {
-                                self.thumb_used.insert(key.clone(),self.frames);
- if !self.thumbs.contains_key(key)
+                                self.thumb_used.insert(key.clone(), self.frames);
+                                if !self.thumbs.contains_key(key)
                                     && let Some(tx) = &self.thumb_tx
                                 {
                                     self.thumbs.insert(key.clone(), None);
@@ -1187,28 +1247,67 @@ if ui.clip_rect().is_positive()
                                 }
                                 if let Some(Some(t)) = self.thumbs.get(key) {
                                     let size = t.size_vec2()
-                                        * n.doc.image_scale(key,t.size_vec2().x,ui.available_width());
-                                    let image=ui
-                                        .add(
-                                            Image::new((t.id(), size))
-                                                .corner_radius(6.)
-                                                .sense(Sense::click()),
-                                        )
-                                        ;
-                                    if !n.deleted{
-                                    let rect=image.rect;
-                                    let handle=Rect::from_center_size(rect.right_bottom()-vec2(8.,8.),Vec2::splat(18.));
-                                    let drag=ui.interact(handle,ui.id().with(("size",key)),Sense::click_and_drag()).on_hover_cursor(CursorIcon::ResizeNwSe).on_hover_text("Arrastra para ajustar el tamaño · Doble clic para restablecer");
-                                    if image.hovered()||drag.hovered()||drag.dragged(){
-                                    ui.painter().circle_filled(handle.center(),5.,Color32::WHITE);
-                                    ui.painter().circle_stroke(handle.center(),5.,(1.5,Color32::from_rgb(224,167,36)));}
-                                    if drag.double_clicked(){n.doc.widths.remove(key);}
-                                    else if (drag.dragged()||drag.drag_stopped()) && let Some(pt)=ui.input(|i|i.pointer.latest_pos()){
-                                    let width=(pt.x-rect.left()+8.).max(40.).min(ui.available_width().max(40.));
-                                    ui.painter().rect_stroke(Rect::from_min_size(rect.min,size*(width/size.x)),6.,(1.5,Color32::from_rgb(224,167,36)),StrokeKind::Inside);
-                                    if drag.drag_stopped(){n.doc.widths.insert(key.clone(),width as u32);}
-                                    }}
-                                    if image.clicked(){
+                                        * n.doc.image_scale(
+                                            key,
+                                            t.size_vec2().x,
+                                            ui.available_width(),
+                                        );
+                                    let image = ui.add(
+                                        Image::new((t.id(), size))
+                                            .corner_radius(6.)
+                                            .sense(Sense::click()),
+                                    );
+                                    if !n.deleted {
+                                        let rect = image.rect;
+                                        let handle = Rect::from_center_size(
+                                            rect.right_bottom() - vec2(8., 8.),
+                                            Vec2::splat(18.),
+                                        );
+                                        let drag = ui
+                                            .interact(
+                                                handle,
+                                                ui.id().with(("size", key)),
+                                                Sense::click_and_drag(),
+                                            )
+                                            .on_hover_cursor(CursorIcon::ResizeNwSe)
+                                            .on_hover_text(
+                                                "Drag to resize · Double-click to reset",
+                                            );
+                                        if image.hovered() || drag.hovered() || drag.dragged() {
+                                            ui.painter().circle_filled(
+                                                handle.center(),
+                                                5.,
+                                                Color32::WHITE,
+                                            );
+                                            ui.painter().circle_stroke(
+                                                handle.center(),
+                                                5.,
+                                                (1.5, Color32::from_rgb(224, 167, 36)),
+                                            );
+                                        }
+                                        if drag.double_clicked() {
+                                            n.doc.widths.remove(key);
+                                        } else if (drag.dragged() || drag.drag_stopped())
+                                            && let Some(pt) = ui.input(|i| i.pointer.latest_pos())
+                                        {
+                                            let width = (pt.x - rect.left() + 8.)
+                                                .max(40.)
+                                                .min(ui.available_width().max(40.));
+                                            ui.painter().rect_stroke(
+                                                Rect::from_min_size(
+                                                    rect.min,
+                                                    size * (width / size.x),
+                                                ),
+                                                6.,
+                                                (1.5, Color32::from_rgb(224, 167, 36)),
+                                                StrokeKind::Inside,
+                                            );
+                                            if drag.drag_stopped() {
+                                                n.doc.widths.insert(key.clone(), width as u32);
+                                            }
+                                        }
+                                    }
+                                    if image.clicked() {
                                         self.target = key.clone();
                                         self.action = "view".into()
                                     }
@@ -1219,10 +1318,10 @@ if ui.clip_rect().is_positive()
                                     self.target = key.clone();
                                     self.action = "view".into()
                                 }
-                                if !n.deleted && ui.small_button("Quitar").clicked() {
+                                if !n.deleted && ui.small_button("Remove").clicked() {
                                     remove = Some(idx)
                                 }
-                                if ui.small_button("Guardar copia…").clicked()
+                                if ui.small_button("Save Copy…").clicked()
                                     && let Some(path) =
                                         rfd::FileDialog::new().set_file_name(name).save_file()
                                     && let Err(e) = safe_copy(&self.dir, key, &path)
@@ -1233,7 +1332,8 @@ if ui.clip_rect().is_positive()
                             });
                         }
                         if let Some(idx) = remove {
-                            let (key, _) = n.doc.files.remove(idx);n.doc.widths.remove(&key);
+                            let (key, _) = n.doc.files.remove(idx);
+                            n.doc.widths.remove(&key);
                             n.doc.blocks.retain(|(_, k)| k != &key);
                         }
                         if let Some(old) = old
@@ -1283,23 +1383,23 @@ if ui.clip_rect().is_positive()
         };
         let w = available - if sw > 0. { sw + 14. } else { 0. };
         let mut tools = vec![
-            ("Aa", "Formato"),
-            ("check", "Lista de tareas"),
-            ("table", "Tabla"),
-            ("clip", "Adjuntar"),
-            ("link", "Enlazar"),
-            ("mic", "Grabar audio"),
-            ("draw", "Dibujar"),
+            ("Aa", "Format"),
+            ("check", "Checklist"),
+            ("table", "Table"),
+            ("clip", "Attach"),
+            ("link", "Link"),
+            ("mic", "Record Audio"),
+            ("draw", "Draw"),
         ];
 
         let mut right = vec![
             if self.private_edit.is_some() {
-                ("lock", "Volver a bloquear")
+                ("lock", "Lock Again")
             } else {
-                ("pin", "Fijar")
+                ("pin", "Pin")
             },
-            ("share", "Exportar"),
-            ("more", "Más opciones"),
+            ("share", "Export"),
+            ("more", "More Options"),
         ];
         if w < 485. {
             right.drain(..2);
@@ -1311,11 +1411,11 @@ if ui.clip_rect().is_positive()
         let gap = 14.;
         let mut a = left + 16.;
         let first = if ui.ctx().screen_rect().width() <= 660. {
-            ("list", "Ver notas")
+            ("list", "Show Notes")
         } else {
-            ("focus", "Concentración")
+            ("focus", "Focus")
         };
-        for (gi, group) in [vec![first, ("new", "Nueva nota")], tools, right]
+        for (gi, group) in [vec![first, ("new", "New Note")], tools, right]
             .into_iter()
             .enumerate()
         {
@@ -1418,7 +1518,7 @@ if ui.clip_rect().is_positive()
             let resp = ui.put(
                 Rect::from_min_size(pos2(a + 31., r.top() + 18.), vec2(sw - 39., 24.)),
                 TextEdit::singleline(&mut self.search)
-                    .hint_text("Buscar")
+                    .hint_text("Search")
                     .frame(false)
                     .margin(1),
             );
@@ -1435,7 +1535,7 @@ if ui.clip_rect().is_positive()
 
 fn safe_copy(dir: &std::path::Path, key: &str, path: &std::path::Path) -> std::io::Result<()> {
     if path.exists() && path.canonicalize()?.starts_with(dir.canonicalize()?) {
-        return Err(std::io::Error::other("Elige otro destino."));
+        return Err(std::io::Error::other("Choose another destination."));
     }
     let data = fs::read(dir.join("Adjuntos").join(key))?;
     atomic(path, &data)

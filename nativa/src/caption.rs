@@ -139,12 +139,12 @@ impl Caption {
         let reveal = fade(ctx, Id::new("traffic-symbols"), over, 0.10);
         let paint = ui.painter();
         for (i, (hint, cmd, color)) in [
-            ("Cerrar", SC_CLOSE, Color32::from_rgb(255, 95, 87)),
-            ("Minimizar", SC_MINIMIZE, Color32::from_rgb(255, 189, 46)),
+            ("Close", SC_CLOSE, Color32::from_rgb(255, 95, 87)),
+            ("Minimize", SC_MINIMIZE, Color32::from_rgb(255, 189, 46)),
             if max {
-                ("Restaurar", SC_RESTORE, Color32::from_rgb(40, 200, 64))
+                ("Restore", SC_RESTORE, Color32::from_rgb(40, 200, 64))
             } else {
-                ("Maximizar", SC_MAXIMIZE, Color32::from_rgb(40, 200, 64))
+                ("Maximize", SC_MAXIMIZE, Color32::from_rgb(40, 200, 64))
             },
         ]
         .into_iter()

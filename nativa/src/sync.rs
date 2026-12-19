@@ -39,7 +39,7 @@ fn merge(local: &mut Db, mut remote: Db, last: &Index) -> Result<usize, String> 
     for f in &mut remote.folders {
         if let Some(new) = renamed.get(&f.id) {
             f.id = new.clone();
-            f.name.push_str(" (conflicto)");
+            f.name.push_str(" (conflict)");
         }
         if let Some(new) = renamed.get(&f.parent) {
             f.parent = new.clone()
@@ -75,7 +75,7 @@ fn merge(local: &mut Db, mut remote: Db, last: &Index) -> Result<usize, String> 
             if n.vault.is_some() {
                 n.vault_origin.get_or_insert_with(|| n.id.clone());
             } else {
-                n.doc.text.push_str("\n\n#conflicto");
+                n.doc.text.push_str("\n\n#conflict");
             }
             n.id = id();
             n.deleted = false;
@@ -121,7 +121,7 @@ impl App {
                 if d.tables.iter().any(|t| {
                     t.is_empty() || t[0].is_empty() || t.iter().any(|r| r.len() != t[0].len())
                 }) {
-                    return Err("Tabla dañada.".into());
+                    return Err("Damaged table.".into());
                 }
                 for (k, _) in &d.files {
                     let dest = self.dir.join("Adjuntos").join(k);
@@ -129,10 +129,7 @@ impl App {
                         let bytes = STANDARD.decode(data).map_err(io)?;
                         if dest.exists() {
                             if fs::read(&dest).map_err(io)? != bytes {
-                                return Err(
-                                    "Hay dos adjuntos diferentes con el mismo identificador."
-                                        .into(),
-                                );
+                                return Err("Two different attachments share the same ID.".into());
                             }
                         } else {
                             atomic(&dest, &bytes).map_err(io)?
@@ -151,9 +148,7 @@ impl App {
             None
         };
         if current != initial {
-            return Err(
-                "La biblioteca remota cambió durante la operación. Vuelve a intentarlo.".into(),
-            );
+            return Err("The remote library changed during sync. Try again.".into());
         }
         atomic(&path, &sealed).map_err(io)?;
         combined.save(&self.dir)?;
@@ -176,14 +171,14 @@ impl Db {
             .map(|f| (&f.id, &f.parent))
             .collect::<BTreeMap<_, _>>();
         if tree.len() != self.folders.len() {
-            return Err("Identificadores de carpeta repetidos.".into());
+            return Err("Duplicate folder IDs.".into());
         }
         for f in &self.folders {
             let mut p = &f.parent;
             let mut seen = std::collections::HashSet::new();
             while !p.is_empty() {
                 if !seen.insert(p) {
-                    return Err("Jerarquía de carpetas circular.".into());
+                    return Err("Circular folder hierarchy.".into());
                 }
                 let Some(parent) = tree.get(p) else { break };
                 p = parent;
@@ -191,25 +186,25 @@ impl Db {
         }
         for n in &self.notes {
             if !ids.insert(&n.id) {
-                return Err("Identificadores de nota repetidos.".into());
+                return Err("Duplicate note IDs.".into());
             }
             for d in std::iter::once(&n.doc).chain(n.history.iter().map(|(_, d)| d)) {
                 if d.tables.iter().any(|t| {
                     t.is_empty() || t[0].is_empty() || t.iter().any(|r| r.len() != t[0].len())
                 }) {
-                    return Err("Tabla dañada.".into());
+                    return Err("Damaged table.".into());
                 }
                 if !d
                     .files
                     .iter()
                     .all(|(k, _)| k.len() == 24 && k.bytes().all(|b| b.is_ascii_hexdigit()))
                 {
-                    return Err("Identificador de adjunto inválido.".into());
+                    return Err("Invalid attachment ID.".into());
                 }
                 if !d.styles.iter().all(|(a, b, _)| {
                     a <= b && d.text.is_char_boundary(*a) && d.text.is_char_boundary(*b)
                 }) {
-                    return Err("Formato de texto dañado.".into());
+                    return Err("Damaged text formatting.".into());
                 }
             }
         }
@@ -225,7 +220,7 @@ mod tests {
         let mut b = a.clone();
         let last = fingerprints(&a);
         a.folders[0].name = "Local".into();
-        b.folders[0].name = "Remota".into();
+        b.folders[0].name = "Remote".into();
         a.notes[0].protect("local").unwrap();
         b.notes[0].protect("remota").unwrap();
         assert_eq!(merge(&mut a, b, &last).unwrap(), 2);
@@ -238,7 +233,7 @@ mod tests {
                 .open(remote)
                 .is_ok()
         );
-        assert!(a.folders.iter().any(|f| f.name == "Remota (conflicto)"));
+        assert!(a.folders.iter().any(|f| f.name == "Remote (conflict)"));
     }
     #[test]
     fn both_edits_survive() {
@@ -250,7 +245,7 @@ mod tests {
         assert_eq!(merge(&mut a, b, &last).unwrap(), 1);
         assert_eq!(a.notes.len(), 10);
         assert!(a.notes[1].doc.text.ends_with('a'));
-        assert!(a.notes[9].doc.text.contains("#conflicto"))
+        assert!(a.notes[9].doc.text.contains("#conflict"))
     }
     #[test]
     fn two_computers() {

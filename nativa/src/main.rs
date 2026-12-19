@@ -47,8 +47,10 @@ fn main() {
 }
 fn run() -> Result<(), String> {
     let boot = Instant::now();
-    let test = std::env::args_os().nth(1).is_some_and(|s| s == "--prueba");
-    let root = PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("Falta LOCALAPPDATA")?);
+    let test = std::env::args_os()
+        .nth(1)
+        .is_some_and(|s| s == "--test" || s == "--prueba");
+    let root = PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("LOCALAPPDATA is missing")?);
     let tmp = test.then(|| tempfile::tempdir().unwrap());
     let dir = tmp
         .as_ref()
@@ -65,7 +67,7 @@ fn run() -> Result<(), String> {
     let path = dir.join("biblioteca.json");
     let db: Db = if path.exists() {
         serde_json::from_slice(&fs::read(&path).map_err(|e| e.to_string())?)
-            .map_err(|e| format!("Biblioteca dañada. Se conserva el original. {e}"))?
+            .map_err(|e| format!("The library is damaged. The original has been preserved. {e}"))?
     } else {
         Db::demo()
     };
@@ -140,20 +142,20 @@ fn run() -> Result<(), String> {
  a.dialog="appearance".into();a.anchor=Some((pos2(1057.,32.),-1.));
             } else if let Some(mode @ ("enlace"|"enlaceurl"))=std::env::args().nth(2).as_deref(){
  a.db.light=mode=="enlaceurl"; a.act("link",ctx);
- if a.db.light{a.input="https://example.org/viajes".into();}
+ if a.db.light{a.input="https://example.org/travel".into();}
  a.picker.opened=Some(-1.);
             } else if std::env::args().nth(2).as_deref()==Some("rueda"){
  a.wheel=Some(perf::Wheel::default());
- a.db.notes[0].doc.text.push_str(&"\nTexto de prueba para desplazamiento".repeat(9000));
+ a.db.notes[0].doc.text.push_str(&"\nSample text for scrolling".repeat(9000));
             } else if std::env::args().nth(2).as_deref()==Some("rendimiento"){
  a.perf.start=Some(boot);
- a.db.notes[0].doc.text.push_str(&"\nTexto de prueba para desplazamiento".repeat(900));
+ a.db.notes[0].doc.text.push_str(&"\nSample text for scrolling".repeat(900));
  }else if matches!(std::env::args().nth(2).as_deref(),Some("multimedia"|"reproductor")){
- a.db.notes[0].doc=Doc::html("<h1>Diario de viaje</h1><h2>Notas de voz</h2><p>Recuerdos del viaje</p>");
+ a.db.notes[0].doc=Doc::html("<h1>Travel journal</h1><h2>Voice memos</h2><p>Trip memories</p>");
  a.cursor=[20;2];
  let data=voice::sample();
  let flac=voice::compress(&data).unwrap();
- a.try_attach("Grabación de prueba.flac".into(),&flac).unwrap();
+ a.try_attach("Test Recording.flac".into(),&flac).unwrap();
  if std::env::args().nth(2).as_deref()==Some("reproductor"){
  match windows_io::Player::create(a.hwnd,&a.db.notes[0].doc.files[0].0,&flac,".flac",true){
  Ok(mut p)=>{p.inline=true;a.player=Some(p)},Err(e)=>{let _=fs::write("reproductor.txt",e);}
@@ -181,20 +183,20 @@ a.voice=voice::Recorder::preview(mode);
                     .itinerario > p {line-height:1.65}
                     .itinerario .hora {color:var(--oro);font-weight:bold;letter-spacing:0.06em}
                     #fin {font-style:italic;text-align:right;font-size:14px}
-                    </style><section class="itinerario"><h1>Kioto en primavera</h1><p><span class="hora">07:30</span>   Paseo junto al río Kamo antes de desayunar.</p><p><span class="hora">10:00</span>   Visita al templo de Kiyomizu-dera.</p><p><span class="hora">16:00</span>   Recorrer las calles de <strong>Gion</strong> al atardecer.</p><p id="fin">Volver a pie por el puente de Shijō.</p></section>"#)
+                    </style><section class="itinerario"><h1>Kyoto in spring</h1><p><span class="hora">07:30</span>   Walk along the Kamo River before breakfast.</p><p><span class="hora">10:00</span>   Visit Kiyomizu-dera Temple.</p><p><span class="hora">16:00</span>   Walk through <strong>Gion</strong> at sunset.</p><p id="fin">Walk back across the bridge at Shijō.</p></section>"#)
             } else if std::env::args().nth(2).as_deref() == Some("html") {
-                a.db.notes[0].doc = html::clipboard_html(r#"<h1>Kioto en primavera</h1><h2>Día 1 · Higashiyama</h2><p>Reservas de <strong>primavera</strong> en <a href="https://example.org">Kioto</a>.</p><table><tr><th>Lugar</th><th colspan="2">Horario</th></tr><tr><td rowspan="2">Gion</td><td>Martes</td><td>16:00</td></tr><tr><td>Viernes</td><td>18:30</td></tr></table><blockquote>Reservar la visita con <strong>antelación</strong>.</blockquote><h2>Antes de salir</h2><ul><li><input type="checkbox" checked>Reservar el alojamiento</li><li><input type="checkbox">Cargar la cámara</li></ul>"#);
+                a.db.notes[0].doc = html::clipboard_html(r#"<h1>Kyoto in spring</h1><h2>Day 1 · Higashiyama</h2><p>Spring <strong>reservations</strong> in <a href="https://example.org">Kyoto</a>.</p><table><tr><th>Place</th><th colspan="2">Time</th></tr><tr><td rowspan="2">Gion</td><td>Tuesday</td><td>16:00</td></tr><tr><td>Friday</td><td>18:30</td></tr></table><blockquote>Book the tour in <strong>advance</strong>.</blockquote><h2>Before leaving</h2><ul><li><input type="checkbox" checked>Book accommodation</li><li><input type="checkbox">Charge the camera</li></ul>"#);
             } else if std::env::args().nth(2).as_deref() == Some("tabla") {
                 a.db.notes[0].doc =
-                    Doc::html("<h1>Plan de viaje</h1><h2>Kioto</h2>Reservas de primavera");
+                    Doc::html("<h1>Travel plan</h1><h2>Kyoto</h2>Spring reservations");
                 a.db.notes[0].doc.tables = vec![vec![
-                    vec!["Lugar".into(), "Horario".into(), "Estado".into()],
-                    vec!["Gion".into(), "16:00".into(), "Reservado".into()],
-                    vec!["Arashiyama".into(), "08:00".into(), "Pendiente".into()],
+                    vec!["Place".into(), "Time".into(), "Status".into()],
+                    vec!["Gion".into(), "16:00".into(), "Booked".into()],
+                    vec!["Arashiyama".into(), "08:00".into(), "Pending".into()],
                 ]];
                 a.db.notes[0].doc.headers.push(0);
                 a.db.notes[0].doc.anchor(25, "table-0".into());
-                a.db.notes[0].doc.text.push_str("\nItinerario de la tarde")
+                a.db.notes[0].doc.text.push_str("\nAfternoon itinerary")
             } else if std::env::args().nth(2).as_deref() == Some("archivos") {
                 a.open(vec![PathBuf::from("../Notas.txt")])
             }
@@ -312,7 +314,7 @@ impl App {
         if let Some(job) = self.writer.take()
             && let Err(e) = job
                 .join()
-                .unwrap_or_else(|_| Err("Se interrumpió el guardado.".into()))
+                .unwrap_or_else(|_| Err("Saving was interrupted.".into()))
         {
             self.change();
             return Err(e);
@@ -323,7 +325,7 @@ impl App {
         if self.writer.as_ref().is_some_and(|job| job.is_finished())
             && let Err(e) = self.finish_write()
         {
-            self.say(format!("No se ha podido guardar · {e}"))
+            self.say(format!("Could not save · {e}"))
         }
         if let Some(t) = self.dirty {
             if t.elapsed() < Duration::from_millis(450) {
@@ -352,7 +354,7 @@ impl App {
                 .notes
                 .iter_mut()
                 .find(|n| n.id == edit.uid)
-                .ok_or("Falta la nota protegida.")?;
+                .ok_or("Protected note not found.")?;
             n.vault = Some(edit.wrap(doc)?);
             n.time = now();
             edit.changed = None;
@@ -380,7 +382,7 @@ impl App {
                 true
             }
             Err(e) => {
-                self.say(format!("No se ha podido guardar · {e}"));
+                self.say(format!("Could not save · {e}"));
                 self.change();
                 false
             }
@@ -594,9 +596,9 @@ impl eframe::App for App {
         {
             ctx.send_viewport_cmd(ViewportCommand::CancelClose);
             if self.private_edit.is_some() {
-                self.say("Cierra la nota protegida antes de salir.")
+                self.say("Close the protected note before exiting.")
             } else if self.voice.active {
-                self.say("Termina o cancela la grabación primero.")
+                self.say("Finish or cancel the recording first.")
             } else if let Some(i) = self.tabs.iter().position(|t| t.dirty) {
                 self.closing = true;
                 self.desk = true;
@@ -692,7 +694,7 @@ impl eframe::App for App {
                 {
                     for path in paths {
                         if !fs::metadata(&path).is_ok_and(|m| m.is_file() && m.len() <= 67108864) {
-                            self.say("No se puede adjuntar este archivo.");
+                            self.say("Cannot attach this file.");
                             continue;
                         }
                         if let Ok(bytes) = fs::read(&path) {
@@ -704,7 +706,7 @@ impl eframe::App for App {
                                 &bytes,
                             )
                         } else {
-                            self.say("No se pudo leer el archivo.")
+                            self.say("Could not read the file.")
                         }
                     }
                 } else {

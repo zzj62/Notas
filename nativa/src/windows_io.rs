@@ -152,7 +152,7 @@ impl Player {
             };
             let result = task
                 .join()
-                .unwrap_or_else(|_| Err("Error al decodificar.".into()))
+                .unwrap_or_else(|_| Err("Decoding failed.".into()))
                 .and_then(|f| self.activate(f, fallback));
             self.state = result.unwrap_or_else(Playback::Failed)
         }
@@ -162,7 +162,7 @@ impl Player {
                 ui.ctx().request_repaint_after(Duration::from_millis(16));
                 ui.horizontal(|ui| {
                     ui.spinner();
-                    !ui.button("Cancelar").clicked()
+                    !ui.button("Cancel").clicked()
                 })
                 .inner
             }
@@ -171,9 +171,9 @@ impl Player {
                     let _ = fs::write("reproductor.txt", &e);
                 }
                 ui.horizontal(|ui| {
-                    ui.label("No se pudo reproducir el archivo.")
+                    ui.label("Could not play the file.")
                         .on_hover_text(e.as_str());
-                    !ui.button("Cerrar").clicked()
+                    !ui.button("Close").clicked()
                 })
                 .inner
             }
@@ -192,7 +192,7 @@ impl Surface {
             let hwnd = CreateWindowExW(
                 0,
                 windows_sys::w!("STATIC"),
-                windows_sys::w!("Notas · Vídeo"),
+                windows_sys::w!("Notas · Video"),
                 WS_CHILD | WS_CLIPSIBLINGS,
                 CW_USEDEFAULT,
                 CW_USEDEFAULT,
@@ -204,7 +204,7 @@ impl Surface {
                 null(),
             );
             if hwnd.is_null() {
-                return Err("No se pudo crear el visor de vídeo.".into());
+                return Err("Could not create the video viewer.".into());
             }
             let mut player = None;
             let result = MFPCreateMediaPlayer(
@@ -228,7 +228,7 @@ impl Surface {
             } else {
                 DestroyWindow(hwnd);
                 Err(format!(
-                    "El códec no está disponible en Windows. {:?}",
+                    "This codec is unavailable on Windows. {:?}",
                     result.err()
                 ))
             }
@@ -294,7 +294,7 @@ impl Surface {
                 let _ = fs::write(
                     "reproductor.txt",
                     format!(
-                        "Duración {} ms, posición máxima {} ms",
+                        "Duration {} ms, maximum position {} ms",
                         end / 10000,
                         time / 10000
                     ),
@@ -350,7 +350,7 @@ impl Surface {
                     Sense::click(),
                 )
                 .on_hover_cursor(CursorIcon::PointingHand)
-                .on_hover_text("Detener")
+                .on_hover_text("Stop")
                 .clicked();
             let fmt = |t: i64| format!("{}:{:02}", t / 600000000, t / 10000000 % 60);
             let text = if r.width() > 260. {
@@ -430,12 +430,12 @@ pub fn print(owner: isize, name: &str, text: &str) -> Result<(), String> {
             return if CommDlgExtendedError() == 0 {
                 Ok(())
             } else {
-                Err("No se pudo abrir la impresora.".into())
+                Err("Could not open the printer.".into())
             };
         }
         let dc = d.hDC;
         if dc.is_null() {
-            return Err("Impresora no disponible.".into());
+            return Err("Printer unavailable.".into());
         }
         let title = w(name);
         let info = DOCINFOW {
@@ -455,7 +455,7 @@ pub fn print(owner: isize, name: &str, text: &str) -> Result<(), String> {
         if result {
             Ok(())
         } else {
-            Err("La impresión se canceló o la impresora no respondió.".into())
+            Err("Printing was canceled or the printer did not respond.".into())
         }
     }
 }
@@ -646,7 +646,7 @@ impl App {
                 )
                 .is_ok()
             {
-                self.attach("Imagen pegada.png".into(), &data);
+                self.attach("Pasted Image.png".into(), &data);
             }
         }
     }
@@ -656,7 +656,7 @@ pub fn play_button(ui: &mut Ui) -> bool {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 44.), Sense::click());
     let resp = resp
         .on_hover_cursor(CursorIcon::PointingHand)
-        .on_hover_text("Reproducir");
+        .on_hover_text("Play");
     let p = ui.painter();
     let c = r.left_center() + vec2(23., 0.);
     p.rect_filled(r, 22., ui.visuals().faint_bg_color);

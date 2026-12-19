@@ -176,7 +176,7 @@ impl Doc {
             .lines()
             .next()
             .filter(|s| !s.trim().is_empty())
-            .unwrap_or("Nueva nota")
+            .unwrap_or("New Note")
     }
 }
 #[derive(Default, Clone, Serialize, Deserialize)]
@@ -214,7 +214,7 @@ impl Note {
     }
     pub fn title(&self) -> &str {
         if self.vault.is_some() {
-            "Nota bloqueada"
+            "Locked Note"
         } else {
             self.doc.title()
         }
@@ -245,7 +245,7 @@ impl Note {
             self.history = hist
         } else {
             let old: Value = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
-            self.doc = legacy_doc(old["html"].as_str().ok_or("Formato desconocido")?);
+            self.doc = legacy_doc(old["html"].as_str().ok_or("Unknown format")?);
             for v in old["history"].as_array().into_iter().flatten().rev() {
                 if let Some(h) = v["html"].as_str() {
                     self.history
@@ -258,14 +258,14 @@ impl Note {
     }
     pub fn protect(&mut self, pw: &str) -> Result<(), String> {
         if pw.is_empty() {
-            return Err("Introduce una contraseña.".into());
+            return Err("Enter a password.".into());
         }
         if let Some(v) = &self.vault {
             let bytes = decrypt(v, pw, self.aad())?;
             self.decode_private(&bytes)?;
         } else {
             if !self.doc.files.is_empty() || self.history.iter().any(|(_, d)| !d.files.is_empty()) {
-                return Err("El historial o la nota contiene archivos externos.".into());
+                return Err("The note or its history contains external files.".into());
             }
             self.vault = Some(encrypt(
                 &serde_json::to_vec(&(&self.doc, &self.history)).unwrap(),
@@ -321,7 +321,7 @@ fn open_with_key(v: &Value, cipher: &LessSafeKey, name: &str) -> Result<Vec<u8>,
     let iv = Nonce::try_assume_unique_for_key(&get("iv")?).map_err(|e| e.to_string())?;
     let d = cipher
         .open_in_place(iv, Aad::from(name.as_bytes()), &mut buf)
-        .map_err(|_| "Contraseña incorrecta o datos dañados.")?;
+        .map_err(|_| "Incorrect password or damaged data.")?;
     Ok(d.to_vec())
 }
 #[derive(Default, Clone, Serialize, Deserialize)]
@@ -345,6 +345,27 @@ pub struct Db {
     pub grid: bool,
     pub side: bool,
 }
+const DEFAULT_FOLDERS: [(&str, &str); 7] = [
+    ("Notas", "Notes"),
+    ("Viajes", "Travel"),
+    ("Proyectos", "Projects"),
+    ("Personal", "Personal"),
+    ("Recetas", "Recipes"),
+    ("Lecturas", "Reading"),
+    ("Archivo", "Archive"),
+];
+
+impl Folder {
+    // Older libraries stored the original folder label as both name and ID.
+    pub fn display_name(&self) -> &str {
+        if self.name == self.id {
+            if let Some((_, label)) = DEFAULT_FOLDERS.iter().find(|(id, _)| *id == self.id) {
+                return label;
+            }
+        }
+        &self.name
+    }
+}
 impl Db {
     pub fn demo() -> Self {
         let mut db = Self {
@@ -352,17 +373,9 @@ impl Db {
             side: true,
             ..Default::default()
         };
-        for name in [
-            "Notas",
-            "Viajes",
-            "Proyectos",
-            "Personal",
-            "Recetas",
-            "Lecturas",
-            "Archivo",
-        ] {
+        for (id, name) in DEFAULT_FOLDERS {
             db.folders.push(Folder {
-                id: name.into(),
+                id: id.into(),
                 name: name.into(),
                 ..Default::default()
             })
@@ -412,11 +425,11 @@ impl Db {
                     tag if tag.starts_with('#') => {
                         crate::index::tags(&n.doc.text).any(|s| s == tag.to_lowercase())
                     }
-                    s if s.starts_with("idcarpeta:") => {
+                    s if s.starts_with("idcarpeta:") || s.starts_with("folder-id:") => {
                         let mut current = &n.folder;
                         let mut found = false;
                         for _ in 0..=self.folders.len() {
-                            if current == &s[10..] {
+                            if current == s.split_once(':').unwrap().1 {
                                 found = true;
                                 break;
                             }
@@ -427,22 +440,26 @@ impl Db {
                         }
                         found
                     }
-                    s if s.starts_with("texto:") => url::form_urlencoded::parse(s[6..].as_bytes())
-                        .next()
-                        .is_some_and(|(v, _)| {
-                            n.doc.text.to_lowercase().contains(&v.to_lowercase())
-                        }),
-                    s if s.starts_with("creada:") => s[7..].parse::<i64>().is_ok_and(|d| {
-                        now().saturating_sub(if n.created == 0 { n.time } else { n.created })
-                            <= d.saturating_mul(86400000)
-                    }),
-                    "sin-etiqueta" => {
+                    s if s.starts_with("texto:") || s.starts_with("text:") => {
+                        url::form_urlencoded::parse(s.split_once(':').unwrap().1.as_bytes())
+                            .next()
+                            .is_some_and(|(v, _)| {
+                                n.doc.text.to_lowercase().contains(&v.to_lowercase())
+                            })
+                    }
+                    s if s.starts_with("creada:") || s.starts_with("created:") => {
+                        s.split_once(':').unwrap().1.parse::<i64>().is_ok_and(|d| {
+                            now().saturating_sub(if n.created == 0 { n.time } else { n.created })
+                                <= d.saturating_mul(86400000)
+                        })
+                    }
+                    "sin-etiqueta" | "untagged" => {
                         n.vault.is_none() && crate::index::tags(&n.doc.text).next().is_none()
                     }
-                    "tareas" => n.doc.text.contains(['○', '●']),
-                    "tablas" => !n.doc.tables.is_empty(),
-                    "enlaces" if !n.doc.cards.is_empty() => true,
-                    "enlaces" => {
+                    "tareas" | "tasks" => n.doc.text.contains(['○', '●']),
+                    "tablas" | "tables" => !n.doc.tables.is_empty(),
+                    "enlaces" | "links" if !n.doc.cards.is_empty() => true,
+                    "enlaces" | "links" => {
                         n.doc.text.contains("https://")
                             || n.doc.text.contains("http://")
                             || n.doc.text.contains("[[")
@@ -452,7 +469,7 @@ impl Db {
                         .files
                         .iter()
                         .any(|(_, name)| name.to_lowercase().ends_with(".pdf")),
-                    "imágenes" => n.doc.files.iter().any(|(_, name)| {
+                    "imágenes" | "images" => n.doc.files.iter().any(|(_, name)| {
                         matches!(
                             name.rsplit('.')
                                 .next()
@@ -472,18 +489,25 @@ impl Db {
                             "mp3" | "wav" | "m4a" | "webm" | "ogg" | "flac"
                         )
                     }),
-                    s if s.starts_with("días:") => s[6..]
-                        .parse::<i64>()
-                        .is_ok_and(|d| now().saturating_sub(n.time) < d.saturating_mul(86400000)),
-                    s if s.starts_with("carpeta:") => self.folders.iter().any(|f| {
-                        n.folder == f.id
-                            && f.name.to_lowercase().replace(' ', "-") == s[8..].to_lowercase()
-                    }),
-                    "fijadas" => n.pin,
-                    "pendientes" => n.doc.text.contains('○'),
-                    "adjuntos" => !n.doc.files.is_empty(),
-                    "bloqueadas" => n.vault.is_some(),
-                    "hoy" => now().saturating_sub(n.time) < 86400000,
+                    s if s.starts_with("días:") || s.starts_with("days:") => {
+                        s.split_once(':').unwrap().1.parse::<i64>().is_ok_and(|d| {
+                            now().saturating_sub(n.time) < d.saturating_mul(86400000)
+                        })
+                    }
+                    s if s.starts_with("carpeta:") || s.starts_with("folder:") => {
+                        self.folders.iter().any(|f| {
+                            n.folder == f.id
+                                && [f.name.as_str(), f.display_name()].iter().any(|name| {
+                                    name.to_lowercase().replace(' ', "-")
+                                        == s.split_once(':').unwrap().1.to_lowercase()
+                                })
+                        })
+                    }
+                    "fijadas" | "pinned" => n.pin,
+                    "pendientes" | "pending" => n.doc.text.contains('○'),
+                    "adjuntos" | "attachments" => !n.doc.files.is_empty(),
+                    "bloqueadas" | "locked" => n.vault.is_some(),
+                    "hoy" | "today" => now().saturating_sub(n.time) < 86400000,
                     _ => n.doc.text.to_lowercase().contains(&r.to_lowercase()),
                 })
         })
@@ -496,7 +520,7 @@ mod tests {
     fn demo() {
         let d = Db::demo();
         assert_eq!(d.notes.len(), 9);
-        assert!(d.notes[0].doc.text.contains("○  Descargar"));
+        assert!(d.notes[0].doc.text.contains("○  Download"));
         assert!(d.matches(&d.notes[0], "Viajes"))
     }
     #[test]
@@ -504,7 +528,7 @@ mod tests {
         let mut n = Db::demo().notes.remove(0);
         let d = n.doc.clone();
         n.protect("prueba").unwrap();
-        assert!(!serde_json::to_string(&n).unwrap().contains("Kioto"));
+        assert!(!serde_json::to_string(&n).unwrap().contains("Kyoto"));
         assert!(n.protect("error").is_err());
         n.protect("prueba").unwrap();
         assert!(n.doc == d)
@@ -534,14 +558,14 @@ impl Doc {
                 return;
             };
             if key.len() != 24 || !key.bytes().all(|c| c.is_ascii_hexdigit()) {
-                failure = Some("Identificador de adjunto inválido.".to_owned());
+                failure = Some("Invalid attachment ID.".to_owned());
                 return;
             }
             let path = dir.join("Adjuntos").join(key);
             if fs::metadata(&path).is_ok_and(|m| {
                 m.len() > 67108864 || m.len() * 4 / 3 + out.len() as u64 > 256 * 1024 * 1024
             }) {
-                failure = Some("La exportación supera el límite de memoria.".into());
+                failure = Some("The export exceeds the memory limit.".into());
                 return;
             }
             let bytes = match fs::read(path) {
@@ -819,7 +843,7 @@ impl PrivateEdit {
                 n.vault
                     .as_ref()
                     .and_then(|v| v["salt"].as_str())
-                    .ok_or("Falta la clave.")?,
+                    .ok_or("Missing key.")?,
             )
             .map_err(|e| e.to_string())?;
         Ok(Self {
@@ -833,7 +857,7 @@ impl PrivateEdit {
     }
     pub fn open(&self, n: &Note) -> Result<Note, String> {
         let bytes = open_with_key(
-            n.vault.as_ref().ok_or("Nota sin contraseña")?,
+            n.vault.as_ref().ok_or("Note has no password")?,
             &self.key,
             &self.aad,
         )?;

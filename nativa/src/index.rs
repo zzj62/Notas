@@ -89,14 +89,14 @@ impl App {
             let n = &self.db.notes[idx];
             let days = (day - panels::date(n.time).date_naive()).num_days();
             let head = if n.pin {
-                "Fijadas"
+                "Pinned"
             } else {
                 match days {
-                    ..=0 => "Hoy",
-                    1 => "Ayer",
-                    2..=7 => "Últimos 7 días",
-                    8..=30 => "Últimos 30 días",
-                    _ => "Anteriores",
+                    ..=0 => "Today",
+                    1 => "Yesterday",
+                    2..=7 => "Previous 7 Days",
+                    8..=30 => "Previous 30 Days",
+                    _ => "Older",
                 }
             };
             let group = if last == head {
