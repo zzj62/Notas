@@ -1,4 +1,4 @@
-Notas 0.1.2 | Third-party software notices
+Notas 0.1.3 | Third-party software notices
 
 These notices apply to third-party components only.
 Source packages are available from the links below. The patched epaint sources are in nativa/vendor/epaint.

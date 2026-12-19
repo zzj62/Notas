@@ -139,6 +139,7 @@ fn run() -> Result<(), String> {
  a.cursor=if mode.starts_with("cursor"){[24,24]}else{[3,178]};
  a.force_cursor=true;
             } else if std::env::args().nth(2).as_deref()==Some("transparencia"){
+ if std::env::args().nth(3).as_deref()==Some("blue"){a.db.accent=Some("Blue".into());a.db.light=true;}
  a.dialog="appearance".into();a.anchor=Some((pos2(1057.,32.),-1.));
             } else if let Some(mode @ ("enlace"|"enlaceurl"))=std::env::args().nth(2).as_deref(){
  a.db.light=mode=="enlaceurl"; a.act("link",ctx);
@@ -546,7 +547,11 @@ impl eframe::App for App {
             self.pacing.reset();
         }
         let p = palette(self.db.light);
-        if self.frames == 0 || ctx.style().visuals.dark_mode == self.db.light {
+        let accent = accent_color(self.db.accent.as_deref(), self.db.light);
+        if self.frames == 0
+            || ctx.style().visuals.dark_mode == self.db.light
+            || ctx.style().visuals.selection.stroke.color != accent
+        {
             ctx.options_mut(|o| o.zoom_with_keyboard = false);
             ctx.set_visuals(if self.db.light {
                 Visuals::light()
@@ -555,8 +560,8 @@ impl eframe::App for App {
             });
             ctx.style_mut(|s| {
                 s.visuals.override_text_color = Some(p.text);
-                text_geometry::configure(&mut s.visuals);
-                s.visuals.selection.stroke = Stroke::new(1.5_f32, GOLD);
+                text_geometry::configure(&mut s.visuals, accent);
+                s.visuals.selection.stroke = Stroke::new(1.5_f32, accent);
                 s.spacing.button_padding = vec2(10., 5.);
                 s.visuals.window_corner_radius = CornerRadius::same(16);
                 s.visuals.menu_corner_radius = CornerRadius::same(14);
@@ -721,7 +726,6 @@ impl eframe::App for App {
         corners::scale(self.hwnd as _, ctx.pixels_per_point());
         self.caption.begin(ctx);
         CentralPanel::default().frame(Frame::NONE).show(ctx, |ui| {
-            corners::underlay(ui, self.db.light);
             if self.desk && !self.tabs.is_empty() {
                 self.rich.release_layout();
                 if self.tabs[self.tab].binary {

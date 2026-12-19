@@ -217,7 +217,7 @@ impl App {
                         "doc",
                         ui.cursor().min + vec2(ui.available_width() / 2., 25.),
                         45.,
-                        GOLD,
+                        ui.visuals().selection.stroke.color,
                     );
                     ui.add_space(60.);
                     if self.desk {

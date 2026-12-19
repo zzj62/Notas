@@ -544,8 +544,8 @@ impl App {
         let mut modal = Modal::new(key);
         let mut alpha = 1.;
         let inner = match kind.as_str() {
-            "appearance" if !self.db.light => 215.,
-            "Aa" | "appearance" | "zoom_menu" => 156.,
+            "appearance" => 215.,
+            "Aa" | "zoom_menu" => 156.,
             "more" => 172.,
             "org" | "share" | "files" => 205.,
             _ => 254.,
@@ -877,13 +877,17 @@ impl App {
                             resp.hovered(),
                             0.105,
                         );
-                        let ink = Color32::from_rgb(48, 33, 1);
+                        let ink = if self.db.light && ui.visuals().selection.stroke.color != GOLD {
+                            Color32::WHITE
+                        } else {
+                            Color32::from_gray(24)
+                        };
                         let dim = if hover > 0.5 { ink } else { p.text };
                         if hover > 0. {
                             ui.painter().rect_filled(
                                 r,
                                 8.,
-                                Color32::from_rgb(243, 190, 62).gamma_multiply(hover),
+                                ui.visuals().selection.stroke.color.gamma_multiply(hover),
                             );
                         }
                         let icon = match k {
@@ -971,7 +975,8 @@ impl App {
                         ui.horizontal(|ui| {
                             ui.add_space(11.);
                             ui.spacing_mut().slider_width = (ui.available_width() - 11.).max(70.);
-                            ui.visuals_mut().selection.bg_fill = GOLD;
+                            ui.visuals_mut().selection.bg_fill =
+                                ui.visuals().selection.stroke.color;
                             let slider = ui
                                 .add(
                                     Slider::new(&mut percent, 0..=75)
@@ -989,6 +994,50 @@ impl App {
                             }
                         });
                         ui.add_space(7.);
+                    }
+                    if kind == "appearance" {
+                        ui.separator();
+                        ui.add_space(4.);
+                        let current = ui.visuals().selection.stroke.color;
+                        ui.horizontal(|ui| {
+                            ui.add_space(10.);
+                            ui.label(
+                                RichText::new("Accent Color")
+                                    .font(font(13.5, false))
+                                    .color(p.text),
+                            );
+                        });
+                        ui.add_space(4.);
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 1.;
+                            ui.add_space(6.);
+                            for (name, _, _) in ACCENTS {
+                                let color = accent_color(Some(name), self.db.light);
+                                let (r, response) =
+                                    ui.allocate_exact_size(vec2(24., 26.), Sense::click());
+                                let response = response
+                                    .on_hover_cursor(CursorIcon::PointingHand)
+                                    .on_hover_text(name);
+                                let hover = fade(
+                                    ui.ctx(),
+                                    response.id.with("swatch"),
+                                    response.hovered(),
+                                    0.1,
+                                );
+                                let c = r.center();
+                                ui.painter().circle_filled(c, 8.5 + hover, color);
+                                if current == color {
+                                    ui.painter().circle_stroke(c, 10.8, (1.4, color));
+                                    ui.painter().circle_filled(c, 3., Color32::WHITE);
+                                }
+                                if response.clicked() {
+                                    self.db.accent = (name != "Gold").then(|| name.to_owned());
+                                    self.change();
+                                    ctx.request_repaint();
+                                }
+                            }
+                        });
+                        ui.add_space(6.);
                     }
                 });
         } else {

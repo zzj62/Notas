@@ -303,7 +303,7 @@ impl Surface {
             let playing = self.player.GetState() == Ok(MFP_MEDIAPLAYER_STATE_PLAYING);
             let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 44.), Sense::hover());
             let p = ui.painter();
-            let gold = Color32::from_rgb(227, 164, 29);
+            let gold = ui.visuals().selection.stroke.color;
             p.rect_filled(r, 22., ui.visuals().faint_bg_color);
             let c = r.left_center() + vec2(23., 0.);
             p.circle_filled(c, 14., gold);
@@ -663,7 +663,7 @@ pub fn play_button(ui: &mut Ui) -> bool {
     p.circle_filled(
         c,
         if resp.hovered() { 15. } else { 14. },
-        Color32::from_rgb(227, 164, 29),
+        ui.visuals().selection.stroke.color,
     );
     p.add(Shape::convex_polygon(
         vec![c + vec2(-4., -6.), c + vec2(6., 0.), c + vec2(-4., 6.)],
@@ -674,7 +674,7 @@ pub fn play_button(ui: &mut Ui) -> bool {
         let a = c + vec2(26., 0.);
         let b = r.right_center() - vec2(70., 0.);
         p.line_segment([a, b], (3., ui.visuals().weak_text_color()));
-        p.circle_filled(a, 5., Color32::from_rgb(227, 164, 29));
+        p.circle_filled(a, 5., ui.visuals().selection.stroke.color);
         p.text(
             r.right_center() - vec2(18., 0.),
             Align2::RIGHT_CENTER,

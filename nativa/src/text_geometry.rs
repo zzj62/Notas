@@ -12,9 +12,9 @@ pub fn selection(light: bool) -> Color32 {
     }
 }
 
-pub fn configure(v: &mut Visuals) {
-    v.selection.bg_fill = GOLD.gamma_multiply(0.5);
-    v.text_cursor.stroke = Stroke::new(1.0_f32, CARET);
+pub fn configure(v: &mut Visuals, accent: Color32) {
+    v.selection.bg_fill = accent.gamma_multiply(0.5);
+    v.text_cursor.stroke = Stroke::new(1.0_f32, if accent == GOLD { CARET } else { accent });
     v.text_cursor.preview = false;
     let ms = unsafe { windows_sys::Win32::UI::WindowsAndMessaging::GetCaretBlinkTime() };
     v.text_cursor.blink = ms != u32::MAX;
@@ -68,7 +68,10 @@ pub fn editor(
     let original = ui.style().clone();
     let layer = ui.painter().add(Shape::Noop);
     let v = ui.visuals_mut();
-    let fill = if files {
+    let accent = v.selection.stroke.color;
+    let fill = if accent != GOLD {
+        accent.gamma_multiply(if v.dark_mode { 0.4 } else { 0.28 })
+    } else if files {
         Color32::from_rgba_unmultiplied(232, 181, 50, 96)
     } else {
         selection(!v.dark_mode)
@@ -133,7 +136,15 @@ pub fn editor(
     }
 
     if editable {
-        paint(ui, &out, if files { GOLD } else { CARET });
+        paint(
+            ui,
+            &out,
+            if files || accent != GOLD {
+                accent
+            } else {
+                CARET
+            },
+        );
     }
     out
 }

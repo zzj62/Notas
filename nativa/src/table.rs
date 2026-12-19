@@ -220,7 +220,14 @@ pub fn draw(ui: &mut Ui, n: &mut Note, state: &mut rich::Rich, p: Palette, z: f3
                                 rect,
                                 0.,
                                 fill,
-                                Stroke::new(1.0_f32, if selected { GOLD } else { p.line }),
+                                Stroke::new(
+                                    1.0_f32,
+                                    if selected {
+                                        ui.visuals().selection.stroke.color
+                                    } else {
+                                        p.line
+                                    },
+                                ),
                                 StrokeKind::Inside,
                             );
                             let resp = ui.put(

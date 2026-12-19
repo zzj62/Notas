@@ -1106,3 +1106,39 @@ fn integrated_caption_clicks() {
         assert_eq!(result, Some(command));
     }
 }
+
+#[test]
+fn accent_picker_click_and_reset() {
+    let ctx = Context::default();
+    let mut a = sample(&ctx);
+    a.db.light = true;
+    a.dialog = "appearance".into();
+    a.anchor = Some((pos2(1057., 32.), -1.));
+    for _ in 0..4 {
+        frame(&mut a, &ctx, vec![]);
+    }
+    click(&mut a, &ctx, 1190., 161.);
+    assert_eq!(a.db.accent.as_deref(), Some("Blue"));
+    assert_eq!(a.dialog, "appearance");
+    click(&mut a, &ctx, 1065., 161.);
+    assert_eq!(a.db.accent, None);
+}
+#[test]
+fn accent_preferences() {
+    let legacy: Db = serde_json::from_str("{}").unwrap();
+    assert_eq!(accent_color(legacy.accent.as_deref(), false), GOLD);
+    assert_eq!(accent_color(Some("unknown"), true), GOLD);
+    for (name, _, _) in ACCENTS {
+        let db = Db {
+            accent: Some(name.into()),
+            ..Default::default()
+        };
+        let stored: Db = serde_json::from_slice(&serde_json::to_vec(&db).unwrap()).unwrap();
+        assert_eq!(stored.accent, db.accent);
+        for light in [true, false] {
+            let color = accent_color(stored.accent.as_deref(), light);
+            assert_eq!(color == GOLD, name == "Gold");
+            assert_eq!(color.a(), 255);
+        }
+    }
+}

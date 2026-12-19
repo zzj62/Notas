@@ -1,6 +1,23 @@
 use eframe::egui::*;
 use std::collections::HashMap;
 pub const GOLD: Color32 = Color32::from_rgb(233, 175, 35);
+pub const ACCENTS: [(&str, [u8; 3], [u8; 3]); 8] = [
+    ("Gold", [233, 175, 35], [233, 175, 35]),
+    ("Red", [214, 56, 52], [255, 103, 95]),
+    ("Pink", [209, 43, 107], [255, 106, 158]),
+    ("Purple", [149, 65, 194], [205, 135, 255]),
+    ("Indigo", [89, 85, 200], [148, 144, 255]),
+    ("Blue", [0, 109, 218], [75, 165, 255]),
+    ("Teal", [0, 129, 142], [80, 208, 218]),
+    ("Green", [30, 142, 72], [75, 205, 115]),
+];
+pub fn accent_color(name: Option<&str>, light: bool) -> Color32 {
+    let Some((_, day, night)) = ACCENTS.iter().find(|(key, _, _)| Some(*key) == name) else {
+        return GOLD;
+    };
+    let [r, g, b] = if light { *day } else { *night };
+    Color32::from_rgb(r, g, b)
+}
 pub fn font(s: f32, b: bool) -> FontId {
     if b {
         FontId::new(s, FontFamily::Name("bold".into()))
@@ -137,7 +154,7 @@ impl Icons {
                         },
                     ),
             if name == "plus" {
-                GOLD
+                ui.visuals().selection.stroke.color
             } else {
                 ui.visuals().text_color()
             },
@@ -372,7 +389,7 @@ pub fn layout(
             let color = if i == start && matches!(s, "●" | "○") {
                 Color32::TRANSPARENT
             } else if s.starts_with('#') || has("a") || s == "●" {
-                GOLD
+                ui.visuals().selection.stroke.color
             } else if let Some(fg) = paint("fg:")
                 .filter(|c| bg.is_some() || !matches!(*c, Color32::WHITE | Color32::BLACK))
             {
@@ -455,7 +472,7 @@ pub fn layout(
                     background: if let Some(bg) = bg {
                         bg
                     } else if has("mark") {
-                        GOLD.gamma_multiply(0.38)
+                        ui.visuals().selection.stroke.color.gamma_multiply(0.38)
                     } else {
                         Color32::TRANSPARENT
                     },

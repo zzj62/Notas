@@ -77,7 +77,14 @@ impl App {
             ui.painter().vline(
                 if i == 0 { k - 0.5 } else { k },
                 r.top()..=h,
-                Stroke::new(1.0_f32, if resp.dragged() { GOLD } else { p.line }),
+                Stroke::new(
+                    1.0_f32,
+                    if resp.dragged() {
+                        ui.visuals().selection.stroke.color
+                    } else {
+                        p.line
+                    },
+                ),
             );
             if resp.dragged() {
                 self.db.widths[i] = (k + resp.drag_delta().x - if i == 0 { 0. } else { x }).clamp(
@@ -279,7 +286,12 @@ impl App {
                                 rect.shrink2(vec2(10., 0.)),
                                 7.,
                                 if fade > 0. {
-                                    if self.db.light {
+                                    if ui.visuals().selection.stroke.color != crate::look::GOLD {
+                                        ui.visuals().selection.stroke.color.lerp_to_gamma(
+                                            Color32::BLACK,
+                                            if self.db.light { 0.05 } else { 0.30 },
+                                        )
+                                    } else if self.db.light {
                                         Color32::from_rgb(219, 170, 45)
                                     } else {
                                         Color32::from_rgb(211, 157, 35)
@@ -307,7 +319,11 @@ impl App {
                             },
                             pos2(x, y),
                             17.,
-                            if selected { ink } else { GOLD },
+                            if selected {
+                                ink
+                            } else {
+                                ui.visuals().selection.stroke.color
+                            },
                         );
                         let mut clip = rect;
                         clip.max.x = (w - 40.).max(clip.min.x);
@@ -697,8 +713,13 @@ impl App {
                     ui.add_space((r.height() * 0.5 - 40.).max(66.));
                     ui.vertical_centered(|ui| {
                         let (rect, _) = ui.allocate_exact_size(Vec2::splat(42.), Sense::hover());
-                        self.icons
-                            .paint(ui.painter(), "lock", rect.center(), 42., GOLD);
+                        self.icons.paint(
+                            ui.painter(),
+                            "lock",
+                            rect.center(),
+                            42.,
+                            ui.visuals().selection.stroke.color,
+                        );
                         ui.add_space(9.);
                         ui.label(
                             RichText::new("Locked Note")
@@ -985,11 +1006,7 @@ impl App {
                                 spring(ui.ctx(), task.with("tick"), checked, 0.35).max(0.);
                             let fill = fade(ui.ctx(), task.with("fill"), checked, 0.16);
                             let edge = fade(ui.ctx(), task.with("edge"), hover || checked, 0.16);
-                            let tint = if self.db.light {
-                                Color32::from_rgb(236, 179, 43)
-                            } else {
-                                Color32::from_rgb(245, 188, 55)
-                            };
+                            let tint = ui.visuals().selection.stroke.color;
                             painter.circle_stroke(
                                 center,
                                 8.5 * scale,
@@ -1079,7 +1096,11 @@ impl App {
                                             ui.painter().circle_filled(
                                                 c + vec2(x, y),
                                                 1.25,
-                                                if drag.hovered() { GOLD } else { p.dim },
+                                                if drag.hovered() {
+                                                    ui.visuals().selection.stroke.color
+                                                } else {
+                                                    p.dim
+                                                },
                                             );
                                         }
                                     }
@@ -1104,7 +1125,7 @@ impl App {
                                         ui.ctx().debug_painter().hline(
                                             ed.galley_pos.x..=ui.max_rect().right(),
                                             y,
-                                            (2., GOLD),
+                                            (2., ui.visuals().selection.stroke.color),
                                         );
                                     }
                                     if drag.drag_stopped() {
@@ -1135,7 +1156,7 @@ impl App {
                                     "link",
                                     r.left_center() + vec2(30., 0.),
                                     25.,
-                                    GOLD,
+                                    ui.visuals().selection.stroke.color,
                                 );
                                 label(
                                     &painter,
@@ -1282,7 +1303,7 @@ impl App {
                                             ui.painter().circle_stroke(
                                                 handle.center(),
                                                 5.,
-                                                (1.5, Color32::from_rgb(224, 167, 36)),
+                                                (1.5, ui.visuals().selection.stroke.color),
                                             );
                                         }
                                         if drag.double_clicked() {
@@ -1299,7 +1320,7 @@ impl App {
                                                     size * (width / size.x),
                                                 ),
                                                 6.,
-                                                (1.5, Color32::from_rgb(224, 167, 36)),
+                                                (1.5, ui.visuals().selection.stroke.color),
                                                 StrokeKind::Inside,
                                             );
                                             if drag.drag_stopped() {

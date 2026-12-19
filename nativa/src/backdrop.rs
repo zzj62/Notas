@@ -69,21 +69,34 @@ unsafe extern "system" fn follow(
         } else if msg == WM_WINDOWPOSCHANGED {
             let mut r = RECT::default();
             let mut origin = POINT::default();
-            let inset = crate::corners::radius().unwrap_or_default() as i32;
+            let radius = crate::corners::radius().unwrap_or_default() as i32;
             if IsIconic(hwnd) != 0
                 || IsWindowVisible(hwnd) == 0
                 || GetClientRect(hwnd, &mut r) == 0
-                || r.right <= 2 * inset
+                || r.right <= 0
+                || r.bottom <= 0
                 || ClientToScreen(hwnd, &mut origin) == 0
             {
                 ShowWindow(layer, SW_HIDE);
             } else {
+                // Clip the acrylic itself. Moving the window requires no new region.
+                thread_local! {
+                    static LAST: std::cell::Cell<Option<(usize,i32,i32,i32)>> = const { std::cell::Cell::new(None) };
+                }
+                let shape = Some((data, r.right, r.bottom, radius));
+                if LAST.get() != shape {
+                    if !crate::corners::apply(layer, r.right, r.bottom, radius) {
+                        ShowWindow(layer, SW_HIDE);
+                        return DefSubclassProc(hwnd, msg, wp, lp);
+                    }
+                    LAST.set(shape);
+                }
                 SetWindowPos(
                     layer,
                     hwnd,
-                    origin.x + inset,
+                    origin.x,
                     origin.y,
-                    r.right - 2 * inset,
+                    r.right,
                     r.bottom,
                     SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_NOOWNERZORDER,
                 );

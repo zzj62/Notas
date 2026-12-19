@@ -181,6 +181,7 @@ impl Rich {
             w.to_bits(),
             styles,
             p.text,
+            ui.visuals().selection.stroke.color,
             z.to_bits(),
             ui.ctx().pixels_per_point().to_bits(),
             // UVs are valid only while egui keeps this texture atlas.

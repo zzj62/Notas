@@ -33,42 +33,6 @@ pub fn radius() -> Option<f32> {
         .and_then(|(_, _, r)| (r > 0).then_some(r as f32))
 }
 
-// The DWM surface starts one radius inside each side to keep acrylic out
-// of the rounded cutouts. Feather the margins underneath the UI, never over text.
-pub fn underlay(ui: &eframe::egui::Ui, light: bool) {
-    use eframe::egui::*;
-    let Some(px) = radius() else { return };
-    let inset = px / ui.ctx().pixels_per_point();
-    let bounds = ui.ctx().screen_rect();
-    let tint = if light {
-        Color32::from_gray(214)
-    } else {
-        Color32::from_rgb(70, 70, 72)
-    };
-    let mut mesh = Mesh::default();
-    for right in [false, true] {
-        let start = mesh.vertices.len() as u32;
-        for i in 0..=9u32 {
-            let t = i.saturating_sub(1) as f32 / 8.;
-            let dx = if i == 0 { 0. } else { inset + 48. * t };
-            let x = if right {
-                bounds.right() - dx
-            } else {
-                bounds.left() + dx
-            };
-            let color = tint.gamma_multiply(1. - t * t * (3. - 2. * t));
-            mesh.colored_vertex(pos2(x, bounds.top()), color);
-            mesh.colored_vertex(pos2(x, bounds.bottom()), color);
-            if i > 0 {
-                let a = start + 2 * i - 2;
-                mesh.add_triangle(a, a + 1, a + 2);
-                mesh.add_triangle(a + 1, a + 2, a + 3);
-            }
-        }
-    }
-    ui.painter().add(mesh);
-}
-
 unsafe extern "system" fn resize(
     hwnd: HWND,
     msg: u32,
@@ -163,7 +127,7 @@ fn bands(w: i32, h: i32, r: i32) -> Bands {
     };
     data
 }
-fn apply(hwnd: HWND, w: i32, h: i32, r: i32) -> bool {
+pub(crate) fn apply(hwnd: HWND, w: i32, h: i32, r: i32) -> bool {
     unsafe {
         if r == 0 {
             return SetWindowRgn(hwnd, null_mut(), 1) != 0;

@@ -159,11 +159,7 @@ impl App {
         } else {
             Color32::from_white_alpha(32)
         };
-        let gold = if light {
-            Color32::from_rgb(220, 170, 39)
-        } else {
-            Color32::from_rgb(255, 202, 83)
-        };
+        let gold = ctx.style().visuals.selection.stroke.color;
         let tint = if light {
             Color32::from_rgb(250, 250, 251)
         } else {

@@ -8,6 +8,10 @@ Close Notas and copy the entire `%LOCALAPPDATA%\NotasNativa` folder, including `
 
 **Import Previous Notes** copies the earlier library into **Imported**. It preserves folders, IDs, dates, pins, history, supported tables, local file references, encrypted records, deleted notes and smart folder filters. It skips IDs already present. Later edits in the old library do not sync automatically. Keep the original backup. Complex HTML, embedded images, older links and media may lose details.
 
+## Appearance
+
+Open **More (...) > Appearance > Accent Color** to choose Gold, Red, Pink, Purple, Indigo, Blue, Teal or Green. The choice applies immediately and stays selected when switching themes. Choose Gold to restore the default. In dark mode, double-click the transparency slider to reset it.
+
 ## Writing and editing
 
 - Use Ctrl + N for a new note, Ctrl + F for search and Ctrl + Shift + F for focus mode. Zoom with Ctrl + mouse wheel and reset with Ctrl + 0.

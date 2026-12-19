@@ -261,7 +261,7 @@ impl App {
                     let strength = if enabled { 1. } else { 0.5 };
                     let hover = fade(ctx, resp.id.with("over"), enabled && resp.hovered(), 0.12);
                     let fill = if primary {
-                        Color32::from_rgb(242, 187, 56)
+                        ui.visuals().selection.stroke.color
                     } else {
                         Color32::from_gray(128).gamma_multiply(0.125)
                     };
@@ -286,7 +286,7 @@ impl App {
                             9.,
                             Stroke::new(
                                 2_f32,
-                                Color32::from_rgb(242, 187, 56).gamma_multiply(alpha),
+                                ui.visuals().selection.stroke.color.gamma_multiply(alpha),
                             ),
                             StrokeKind::Middle,
                         );

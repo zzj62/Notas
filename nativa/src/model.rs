@@ -341,6 +341,8 @@ pub struct Db {
     pub light: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dark_transparency: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub accent: Option<String>,
     pub widths: [f32; 2],
     pub grid: bool,
     pub side: bool,
