@@ -131,6 +131,9 @@ impl App {
                 self.private_view = view;
                 self.dirty = dirty;
                 self.index = Default::default();
+                if self.private_edit.is_none() {
+                    self.select_visible(Some(idx));
+                }
                 self.rich = Default::default();
                 self.cursor = [0; 2];
                 self.force_cursor = true;

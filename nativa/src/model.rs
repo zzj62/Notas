@@ -369,7 +369,7 @@ impl Folder {
     }
 }
 impl Db {
-    pub fn demo() -> Self {
+    fn empty() -> Self {
         let mut db = Self {
             widths: [216., 256.],
             side: true,
@@ -382,6 +382,21 @@ impl Db {
                 ..Default::default()
             })
         }
+        db
+    }
+    pub fn load(dir: &Path) -> Result<Self, String> {
+        let bytes = match fs::read(dir.join("biblioteca.json")) {
+            Ok(bytes) => bytes,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Self::empty()),
+            Err(e) => return Err(e.to_string()),
+        };
+        let db: Self = serde_json::from_slice(&bytes)
+            .map_err(|e| format!("The library is damaged. The original has been preserved. {e}"))?;
+        db.validate()?;
+        Ok(db)
+    }
+    pub fn demo() -> Self {
+        let mut db = Self::empty();
         let rows: Vec<(String, String, String)> =
             serde_json::from_str(include_str!("demo.json")).unwrap();
         for (i, (f, title, body)) in rows.into_iter().enumerate() {

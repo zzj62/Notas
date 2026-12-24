@@ -1,9 +1,9 @@
 ﻿[Setup]
 AppId={{BA4E1082-9472-4A4D-9824-3C270AAA165F}
 AppName=Notas
-AppVersion=0.1.4
-AppVerName=Notas 0.1.4
-VersionInfoVersion=0.1.4.0
+AppVersion=0.1.5
+AppVerName=Notas 0.1.5
+VersionInfoVersion=0.1.5.0
 DefaultDirName={localappdata}\Programs\NotasRust
 DisableProgramGroupPage=yes
 DisableDirPage=yes
@@ -17,7 +17,7 @@ UninstallDisplayIcon={app}\Notas.exe
 WizardStyle=modern
 ShowLanguageDialog=no
 OutputDir=..\dist
-OutputBaseFilename=Notas-Setup-0.1.4-x64
+OutputBaseFilename=Notas-Setup-0.1.5-x64
 Compression=lzma2/max
 SolidCompression=yes
 CloseApplications=yes

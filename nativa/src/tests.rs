@@ -275,6 +275,98 @@ fn measure_ui() {
     println!("Mediana {} us, p95 {} us", times[60], times[114]);
 }
 
+fn reopen_library(dir: &std::path::Path) -> App {
+    let mut app = App {
+        dir: dir.to_owned(),
+        db: Db::load(dir).unwrap(),
+        folder: "*".into(),
+        zoom: 1.,
+        ..Default::default()
+    };
+    app.start_library();
+    app
+}
+
+#[test]
+fn startup_skips_deleted_first_record_and_preserves_trash() {
+    let dir = tempfile::tempdir().unwrap();
+    let ctx = Context::default();
+    let mut demo = Db::demo();
+    let kyoto = demo.notes[0].id.clone();
+    demo.notes[0].pin = true;
+    demo.save(dir.path()).unwrap();
+    let mut app = reopen_library(dir.path());
+    assert_eq!(app.db.notes[app.idx].id, kyoto);
+    app.act("trash", &ctx);
+    let next = app.db.notes[app.idx].id.clone();
+    assert_ne!(next, kyoto);
+    assert!(app.save());
+    drop(app);
+    let mut app = reopen_library(dir.path());
+    assert_eq!(app.db.notes[app.idx].id, next);
+    assert_eq!(app.visible().first(), Some(&app.idx));
+    assert!(app.dirty.is_none());
+    app.filter("!".into());
+    assert_eq!(app.db.notes[app.idx].id, kyoto);
+    app.act("trash", &ctx);
+    assert!(app.save());
+    let restored = reopen_library(dir.path());
+    assert_eq!(restored.db.notes[restored.idx].id, kyoto);
+}
+
+#[test]
+fn startup_empty_and_all_deleted_libraries_stay_empty() {
+    let dir = tempfile::tempdir().unwrap();
+    let ctx = Context::default();
+    setup(&ctx);
+    let mut app = reopen_library(dir.path());
+    assert!(app.db.notes.is_empty());
+    assert_eq!(app.idx, usize::MAX);
+    app.icons = Icons::new(&ctx);
+    frame(&mut app, &ctx, vec![]);
+    assert!(app.save());
+    let mut app = reopen_library(dir.path());
+    assert!(app.db.notes.is_empty());
+    app.act("new", &ctx);
+    assert_eq!(app.db.notes.len(), 1);
+    app.act("trash", &ctx);
+    assert!(app.save());
+    let mut app = reopen_library(dir.path());
+    assert_eq!(app.idx, usize::MAX);
+    assert!(app.index.rows.is_empty());
+    assert_eq!(app.db.notes.len(), 1);
+    assert!(app.db.notes[0].deleted);
+    app.icons = Icons::new(&ctx);
+    frame(&mut app, &ctx, vec![]);
+    app.act("new", &ctx);
+    assert!(!app.db.notes[app.idx].deleted);
+}
+
+#[test]
+fn startup_uses_list_order_and_rechecks_selection_after_sync() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut db = Db::demo();
+    db.notes[2].time = db.notes[0].time + 1;
+    db.save(dir.path()).unwrap();
+    let mut app = reopen_library(dir.path());
+    assert_eq!(app.idx, 2);
+    app.select_visible(Some(1));
+    assert_eq!(app.idx, 1);
+    app.db.notes[1].deleted = true;
+    app.index = Default::default();
+    app.select_visible(Some(1));
+    assert_eq!(app.idx, 2);
+}
+
+#[test]
+fn startup_does_not_replace_a_damaged_library() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("biblioteca.json");
+    fs::write(&path, b"{").unwrap();
+    assert!(Db::load(dir.path()).is_err());
+    assert_eq!(fs::read(path).unwrap(), b"{");
+}
+
 fn sample(ctx: &Context) -> App {
     setup(ctx);
     let mut a = App {

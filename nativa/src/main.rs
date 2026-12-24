@@ -64,14 +64,7 @@ fn run() -> Result<(), String> {
         return Ok(());
     };
 
-    let path = dir.join("biblioteca.json");
-    let db: Db = if path.exists() {
-        serde_json::from_slice(&fs::read(&path).map_err(|e| e.to_string())?)
-            .map_err(|e| format!("The library is damaged. The original has been preserved. {e}"))?
-    } else {
-        Db::demo()
-    };
-    db.validate()?;
+    let db = if test { Db::demo() } else { Db::load(&dir)? };
     let icon = eframe::icon_data::from_png_bytes(&image_png()).map_err(|e| e.to_string())?;
     let opts = eframe::NativeOptions {
         viewport: ViewportBuilder::default()
@@ -127,9 +120,7 @@ fn run() -> Result<(), String> {
             a.thumb_tx = Some(jobs);
             a.thumb_rx = Some(rx_images);
             if !test {
-                if !path.exists() {
-                    a.change()
-                }
+                a.start_library();
                 let context = ctx.clone();
                 let _ = ctxbridge.set(context);
                 a.rx = Some(rx);
@@ -420,6 +411,23 @@ impl App {
         self.cursor = [0; 2];
         self.preview = None;
         self.force_cursor = false;
+    }
+    fn start_library(&mut self) {
+        if !self.dir.join("biblioteca.json").exists() {
+            self.change();
+        }
+        self.select_visible(None);
+    }
+    // Storage order includes Recently Deleted. Use the same ordered rows
+    // as the list, even when the library contains only deleted notes.
+    fn select_visible(&mut self, preferred: Option<usize>) {
+        self.refresh();
+        let rows = &self.index.rows;
+        let idx = preferred
+            .filter(|&i| rows.iter().any(|row| row.idx == i))
+            .or_else(|| rows.first().map(|row| row.idx))
+            .unwrap_or(usize::MAX);
+        self.select(idx);
     }
     fn filter(&mut self, k: String) {
         self.folder = k;
